@@ -52,24 +52,14 @@ Design `specs/2026-10-12-games-kit-design.md`, which describes what stands today
 request each part landed in, and each of its plans opens with its status. Live: the shared kit (`games/_kit/`) under
 every game, typed tests throughout, installable games with Install and Share, and Tankity's interface, rules,
 storage, scoreboards, music, long games, the Scorched Earth arsenal with fall damage and parachutes, and its room
-limits. Nothing in the design is unbuilt. What is left is small tidying, for one pull request:
+limits. Nothing in the design is unbuilt. One thing is open:
 
-1. **Dead code** — the server's one-human match branch (`startHumans < 2`, `filedLocal`, and the browser's
-   `roomLocalSaver`), which a one-human Start can no longer reach (a room started with one human before that rule keeps the branch
-   alive for as long as its player keeps taking turns, so check that none is live before removing it); Tankity's unused guard run and rate settings
-   (`TANKITY_GUARD_RUNS` in `server/guard.php`); the `closed` table, which nothing writes (a schema step 9 drops it);
-   and the kit's `Panel`, which no game uses.
-2. **One YAML reader** — `games/hub.php` and the kit's `install-core.php` each read the same YAML subset.
-   `hub.php` runs on the host, where the kit is not deployed, so the shared reader would ship as a copied kit file.
-3. **Stale names** — the `.mjs` probe name in `tests/php/DeploySetTest.php`, the `.mjs` alternatives in
-   `tests/e2e/select.ts`, and the converter's `' :: '` tails on PHP assertion messages.
-4. **The budgets** — measure `make test` against the design's budgets (static ≤ 15 s, unit ≤ 45 s) and act on
-   what it shows.
-
-5. **A named data directory is not shielded from the web** — Tankity writes its `.htaccess` (`Require all denied`)
-   only into the default `games/tankity/data/`. A `data_dir` set to a folder under the web root gets none, so
-   `tankity.sqlite` there could be served. The checked-in settings leave `data_dir` unset. Either write the deny file there too, or
-   refuse a `data_dir` inside the web root.
+1. **A budget for the unit tests** — the design gave the unit tier 45 seconds. `games/units.sh` takes about
+   6 minutes on eight cores and the whole of `make test` about 18 minutes in CI. Crete's solver suites are most of
+   it (`rating-agree.test.ts` alone runs over 3 minutes; the `endless-bank-*` and `engine-same-*` shards about a
+   minute each); every other game's tests together take about 1 minute, and Tankity's PHP suites about 2 more.
+   Needs a decision: which of Crete's whole-bank proofs run on every pull request and which only nightly, and the
+   budget the rest is then held to.
 
 Tankity's weapons getting distinct arcs is a later design of its own.
 

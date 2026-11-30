@@ -80,7 +80,7 @@ Left out on purpose: a generic state machine (only Tankity's `flow.ts` needs one
 | Tier | What | Where | Budget |
 |---|---|---|---|
 | Static | `tsc --noEmit`, `build.mjs --check`, and each game's `test.sh` (`install-files --check`, `icons.mjs --check`, and Tankity's `game-json.php --check` and `pow-vectors.php --check`) | `make test`, CI `units` | ≤ 15 s |
-| Unit | `games/units.sh`: one parallel `node --test` over the kit's and every game's `*.test.ts`; PHPUnit suites | `make test`, CI `units` | ≤ 45 s |
+| Unit | `games/units.sh`: one parallel `node --test` over the kit's and every game's `*.test.ts`; PHPUnit suites | `make test`, CI `units` | none held: about 6 minutes for `units.sh` on eight cores, most of it Crete's solver suites (about 1 minute without Crete), and about 18 minutes for the whole of `make test` in CI |
 | E2E, selected | Playwright specs chosen by `select.ts` from changed files | CI per PR (4 shards); locally ≤ 2 specs | as today |
 | Nightly | every spec, plus slow sweeps (Tankity's hit rates at five field widths, the full `AiArcsTest` sweep) | CI cron on `main` | none; GitHub emails on failure |
 
@@ -291,7 +291,7 @@ Rooms can be played over hours or days.
 
 ## Standing rules
 
-- `make test` stays within its budgets (static ≤ 15 s, unit ≤ 45 s) and the nightly run is green.
+- `make test`'s static tier stays within its budget (≤ 15 s; it takes about 9 s) and the nightly run is green. The unit tier holds no budget (section 3).
 - No hand-written browser `.js` exists outside `dist/`. The only hand-written JavaScript is build tooling that Node runs (`_kit/build/build.mjs`, `_kit/build/icons.mjs`, `crete/tools/modern-icons.mjs` and the site's `tools/ts-build.mjs`).
 - Every test file is TypeScript and type-checked by the build; no test runs through a bridge.
 - New specs keep their budgets: `tankity-start`, `tankity-layout` (the eight-device measurement, chip centres within 1 px of their row, no band of background between the status bar and the deck, the ground meeting each screen edge with no cut, the field filling the width in portrait, and W the same for a device's portrait and landscape boxes) and `tankity-a11y` (axe-core over the title card, deck and open menu), each ≤ 15 s.

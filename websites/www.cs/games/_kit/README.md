@@ -72,6 +72,9 @@ the installed one. Each game's `test.sh` runs the check, so `make test` fails
 on a stale icon.
 `install-core.php` checks each icon's size.
 
+`php/yaml.php` (`kit_parse_yaml()`) reads the YAML subset `metadata.yaml` uses, for `install-core.php` and, as
+the copy `games/hub-yaml.php`, for the Games hub on the host.
+
 ## Ports and adapters (`ports.ts`)
 
 An engine never reaches for the page. It takes `Timers`, a `Clock`, an `Rng`
@@ -103,7 +106,7 @@ says the rest.
 
 ## Score guard (`php/score-guard.php`)
 
-`Kit\ScoreGuard` is the gate in front of a score endpoint: the Origin (else Referer) allow-list, CSRF double-submit (the header must equal the cookie), single-use run tokens that expire, per-client rate limits keyed by an HMAC of the address (`startRun()` and `consumeRun()` count their own; `rateTake($kind, $perHour)` caps any other endpoint), and three-letter initials (`initials()`: `[A-Za-z]{3}` in, `[A-Z]{3}` out; `coerceInitials()` for rows stored before that rule). It reads only the keys in `ScoreGuard::CONFIG_KEYS`, checked by `ScoreGuard::validateConfig()`; a game's config may hold more. The blocked words are one list, `blocked-initials.json`: `ScoreGuard` uses it when a game's config has no `blockedInitials` (`ScoreGuard::OPTIONAL_KEYS`), and `initials.ts` exports it as `BLOCKED_INITIALS` with `validInitials()` (the `[A-Za-z]{3}` rule, uppercased, blocked words refused); `test/initials.test.ts` fails when PHP and TS disagree. A game lists `score-guard.php` and `blocked-initials.json` under `kit_php` in its `install-files.php` config, which keeps a copy of each in the game's `server/` (deny that folder in `.htaccess` and in `docker/nginx/default.conf`).
+`Kit\ScoreGuard` is the gate in front of a score endpoint: the Origin (else Referer) allow-list, CSRF double-submit (the header must equal the cookie), single-use run tokens that expire, per-client rate limits keyed by an HMAC of the address (`startRun()` and `consumeRun()` count their own; `rateTake($kind, $perHour)` caps any other endpoint), and three-letter initials (`initials()`: `[A-Za-z]{3}` in, `[A-Z]{3}` out; `coerceInitials()` for rows stored before that rule). It reads only the keys in `ScoreGuard::CONFIG_KEYS`, checked by `ScoreGuard::validateConfig()`; a game's config may hold more. A game that uses only the origin, address, CSRF and initials checks keeps no run store: it passes a null `$runsPath` and `validateConfig($data, false)`, which wants none of `ScoreGuard::RUN_KEYS`, and `startRun()`, `consumeRun()` and `rateTake()` then throw. The blocked words are one list, `blocked-initials.json`: `ScoreGuard` uses it when a game's config has no `blockedInitials` (`ScoreGuard::OPTIONAL_KEYS`), and `initials.ts` exports it as `BLOCKED_INITIALS` with `validInitials()` (the `[A-Za-z]{3}` rule, uppercased, blocked words refused); `test/initials.test.ts` fails when PHP and TS disagree. A game lists `score-guard.php` and `blocked-initials.json` under `kit_php` in its `install-files.php` config, which keeps a copy of each in the game's `server/` (deny that folder in `.htaccess` and in `docker/nginx/default.conf`).
 
 A POST endpoint must call both `originAllowed()` and `csrfOk()`: a request with neither Origin nor Referer passes the first, so the CSRF pair is what stops it.
 
@@ -204,7 +207,6 @@ view of its state and callbacks, and redraws when the state changes.
   specs keep working.
 - `Button`: blurs itself before calling `onClick`, so the key that pressed it
   cannot press it again; `keyLabel` adds a `KeyChip`.
-- `Panel`: a section named by its `<h2>`.
 - `KeyChip`: one key as a `<kbd class="kit-key-chip">` (styled by the kit
   stylesheet when the game links it; a game passing its own `class` styles
   that), with the label read from the game's key table. `at` records the key-table slot as

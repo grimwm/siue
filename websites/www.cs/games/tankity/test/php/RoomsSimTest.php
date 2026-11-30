@@ -306,7 +306,7 @@ final class RoomsSimTest extends TestCase
         }
         $bare = room_weapon_row(['key' => 'x', 'dmg' => 5, 'radius' => 5]);
         self::assertTrue($bare['start'] === 0 && $bare['apex'] === false && $bare['hops'] === 1 && $bare['hopKeep'] === 0.5
-            && $bare['kick'] === 150.0 && $bare['fuse'] === 0.9 && $bare['fan'] === 0.22 && $bare['split'] === 4 && $bare['speed'] === 1.0, 'weapon-row-defaults' . ' :: ' . json_encode($bare));
+            && $bare['kick'] === 150.0 && $bare['fuse'] === 0.9 && $bare['fan'] === 0.22 && $bare['split'] === 4 && $bare['speed'] === 1.0, 'weapon-row-defaults :: ' . json_encode($bare));
         self::assertTrue(room_weapon_row(['key' => 'x', 'apex' => true, 'hops' => 3, 'hopKeep' => 0.55, 'kick' => 90])
             === array_replace($bare, ['name' => 'x', 'apex' => true, 'hops' => 3, 'hopKeep' => 0.55, 'kick' => 90.0, 'dmg' => 30, 'radius' => 24, 'subDmg' => 30, 'subRadius' => 24]), 'weapon-row-reads-new-fields');
     }
@@ -328,7 +328,7 @@ final class RoomsSimTest extends TestCase
                 $landings = array_map(fn($e) => $e['t1'], array_values(array_filter($events, fn($e) => ($e['t'] ?? '') === 'shot' && $e['t0'] > 0)));
                 $sorted = $landings;
                 sort($sorted);
-                self::assertTrue(count($landings) > 1 && $landings === $sorted, "bomblets-land-in-order-$k-$dirS" . ' :: ' . json_encode($landings));
+                self::assertTrue(count($landings) > 1 && $landings === $sorted, "bomblets-land-in-order-$k-$dirS :: " . json_encode($landings));
             }
         }
     }
@@ -349,7 +349,7 @@ final class RoomsSimTest extends TestCase
                     $room['tanks'][0]['power'] = $c['power'];
                     $events = [['t' => 'aifire', 'seat' => 0]];
                     room_fire_shot($room, $events, 0, $c['wkey']);
-                    self::assertTrue($room['tanks'][0]['hp'] === 1000, "funky-never-hurts-its-drone-$gap-$dir-$seed" . ' :: ' . "{$c['wkey']}: hp {$room['tanks'][0]['hp']}");
+                    self::assertTrue($room['tanks'][0]['hp'] === 1000, "funky-never-hurts-its-drone-$gap-$dir-$seed :: " . "{$c['wkey']}: hp {$room['tanks'][0]['hp']}");
                 }
             }
         }
@@ -366,7 +366,7 @@ final class RoomsSimTest extends TestCase
                     foreach ([1, 2] as $seed) {
                         [$k, $lost] = self::selfLoss($fullRack, $s, $gap, $dir, $seed);
                         [, $alone] = self::selfLoss([], $s, $gap, $dir, $seed);
-                        self::assertTrue($lost <= $alone + 3, "point-blank-least-self-harm-$s-$gap-$dir-$seed" . ' :: ' . "$k cost $lost, Shell alone $alone");
+                        self::assertTrue($lost <= $alone + 3, "point-blank-least-self-harm-$s-$gap-$dir-$seed :: " . "$k cost $lost, Shell alone $alone");
                     }
                 }
             }
@@ -381,7 +381,7 @@ final class RoomsSimTest extends TestCase
         $before = $room['terrain'];
         $events = [];
         room_explode($room, $events, $room['tanks'][0], 'shell', 310.0, 395.0, 1, ['dmg' => 0, 'radius' => 40]);
-        self::assertTrue($events === [], 'harmless-blast-no-events' . ' :: ' . json_encode($events));
+        self::assertTrue($events === [], 'harmless-blast-no-events :: ' . json_encode($events));
         self::assertTrue($room['shield'][1] === true && $room['tanks'][1]['hp'] === 100 && $room['tanks'][2]['hp'] === 100, 'harmless-blast-keeps-shield-and-armor');
         self::assertTrue(!isset($room['tanks'][1]['lastHitBy']) && !isset($room['tanks'][2]['lastHitBy']) && empty($room['tanks'][0]['dealt']), 'harmless-blast-credits-nobody');
         self::assertTrue($room['terrain'] !== $before, 'harmless-blast-still-carves');
@@ -389,7 +389,7 @@ final class RoomsSimTest extends TestCase
         $room = self::flatRoom([self::tank(0, 'human', 100.0, 100), self::tank(1, 'ai', 300.0, 100)]);
         $events = [];
         room_explode($room, $events, $room['tanks'][0], 'shell', 300.0, 400.0, null, ['dmg' => 0, 'radius' => 45]);
-        self::assertTrue(($room['tanks'][1]['fellBy'] ?? null) === 0 && $events === [], 'harmless-crater-credits-the-fall' . ' :: ' . json_encode([$room['tanks'][1]['fellBy'] ?? null, $events]));
+        self::assertTrue(($room['tanks'][1]['fellBy'] ?? null) === 0 && $events === [], 'harmless-crater-credits-the-fall :: ' . json_encode([$room['tanks'][1]['fellBy'] ?? null, $events]));
     }
 
     /** Hit boxes follow the drawn units, and a shell is tested along its whole step: a fast shell crossing a drone's body in one step still hits it, and one passing under a drone (where the old ground-level circle sat) does not. */
@@ -398,7 +398,7 @@ final class RoomsSimTest extends TestCase
         $room = self::flatRoom([self::tank(0, 'human', 100.0, 100), self::tank(1, 'ai', 300.0, 500)]);
         $clear = true;
         $hit = room_sweep_hit($room, 270.0, 370.0, 330.0, 370.0, null, 0, $clear);
-        self::assertTrue($hit !== null && $hit[0] === 1, 'sweep-hits-drone-body' . ' :: ' . json_encode($hit));
+        self::assertTrue($hit !== null && $hit[0] === 1, 'sweep-hits-drone-body :: ' . json_encode($hit));
         self::assertTrue(room_sweep_hit($room, 270.0, 392.0, 330.0, 392.0, null, 0, $clear) === null, 'sweep-misses-under-drone');
         $room = self::flatRoom([self::tank(0, 'human', 100.0, 100), self::tank(1, 'human', 300.0, 100)]);
         self::assertTrue((room_sweep_hit($room, 270.0, 392.0, 330.0, 392.0, null, 0, $clear)[0] ?? null) === 1, 'sweep-hits-tank-hull');
@@ -418,7 +418,7 @@ final class RoomsSimTest extends TestCase
         $a = deg2rad(62.0);
         $end = room_fly_arc($room, $events, $room['tanks'][0], $weapons['shell'], 'shell', 0,
             300.0 + cos($a) * 20, 386.0 - sin($a) * 20, cos($a) * 120, -sin($a) * 120, 0.0, false, null);
-        self::assertTrue($end[5] !== 0 && self::hitsOn($events, 0) === [], 'drone-shot-does-not-hit-itself' . ' :: ' . json_encode([$end[0], $end[5]]));
+        self::assertTrue($end[5] !== 0 && self::hitsOn($events, 0) === [], 'drone-shot-does-not-hit-itself :: ' . json_encode([$end[0], $end[5]]));
     }
 
     /** Banked fuel adds on when the tanks muster; drones are untouched. */
@@ -428,7 +428,7 @@ final class RoomsSimTest extends TestCase
         $room['fuelApplied'] = [0 => 60];
         room_apply_fuel($room);
         $me = $room['tanks'][0];
-        self::assertTrue($me['fuel'] === 140.0, 'fuel-banked' . ' :: ' . 'fuel=' . $me['fuel']);
+        self::assertTrue($me['fuel'] === 140.0, 'fuel-banked :: ' . 'fuel=' . $me['fuel']);
         self::assertTrue($room['tanks'][1]['hp'] === 60, 'drone-untouched');
     }
 
@@ -436,7 +436,7 @@ final class RoomsSimTest extends TestCase
     public function testLaststandBlastFromData(): void
     {
         $ls = room_gear('laststand');
-        self::assertTrue(isset($ls['dmg'], $ls['radius']) && (int) $ls['dmg'] > 0 && (float) $ls['radius'] > 0, 'laststand-blast-from-data' . ' :: ' . 'dmg=' . ($ls['dmg'] ?? '?') . ' radius=' . ($ls['radius'] ?? '?'));
+        self::assertTrue(isset($ls['dmg'], $ls['radius']) && (int) $ls['dmg'] > 0 && (float) $ls['radius'] > 0, 'laststand-blast-from-data :: ' . 'dmg=' . ($ls['dmg'] ?? '?') . ' radius=' . ($ls['radius'] ?? '?'));
     }
 
     /** Spawns: never closer than ROOM_SPAWN_GAP, always on the field, and seat 0 (the host) does not always land on the left. */
@@ -458,9 +458,9 @@ final class RoomsSimTest extends TestCase
                 $hostLeftmost++;
             }
         }
-        self::assertTrue($minGap >= ROOM_SPAWN_GAP, 'spawn-gap' . ' :: ' . 'min gap=' . $minGap);
+        self::assertTrue($minGap >= ROOM_SPAWN_GAP, 'spawn-gap :: ' . 'min gap=' . $minGap);
         self::assertTrue($inside, 'spawn-on-field');
-        self::assertTrue($hostLeftmost > 20 && $hostLeftmost < 120, 'spawn-host-varies' . ' :: ' . "host leftmost in $hostLeftmost/200");
+        self::assertTrue($hostLeftmost > 20 && $hostLeftmost < 120, 'spawn-host-varies :: ' . "host leftmost in $hostLeftmost/200");
     }
 
     /** Moves never end on top of another unit. */
@@ -489,8 +489,8 @@ final class RoomsSimTest extends TestCase
         }
         $pts = $shot ? explode(' ', $shot['p']) : [];
         self::assertTrue(($events[0]['at'] ?? null) === 0.0, 'replay-fire-at-zero');
-        self::assertTrue($shot !== null && count($pts) >= 3, 'replay-shot-path' . ' :: ' . 'points=' . count($pts));
-        self::assertTrue($shot !== null && $shot['t0'] === 0.0 && $shot['t1'] > 0.2, 'replay-shot-times' . ' :: ' . 't1=' . ($shot['t1'] ?? '?'));
+        self::assertTrue($shot !== null && count($pts) >= 3, 'replay-shot-path :: ' . 'points=' . count($pts));
+        self::assertTrue($shot !== null && $shot['t0'] === 0.0 && $shot['t1'] > 0.2, 'replay-shot-times :: ' . 't1=' . ($shot['t1'] ?? '?'));
         // Same shot again with a tank parked where it landed: its hit must carry the
         // landing time.
         $landX = $shot['x1'] ?? 300.0;
@@ -501,7 +501,7 @@ final class RoomsSimTest extends TestCase
         room_fire_shot($room, $events, 0, 'shell');
         $shot2 = array_values(array_filter($events, fn($e) => $e['t'] === 'shot'))[0] ?? null;
         $hits = array_values(array_filter($events, fn($e) => $e['t'] === 'hit'));
-        self::assertTrue($shot2 !== null && count($hits) >= 1 && abs($hits[0]['at'] - $shot2['t1']) < 0.001, 'replay-blast-at-landing' . ' :: ' . json_encode(['t1' => $shot2['t1'] ?? null, 'hits' => array_map(fn($e) => $e['at'], $hits)]));
+        self::assertTrue($shot2 !== null && count($hits) >= 1 && abs($hits[0]['at'] - $shot2['t1']) < 0.001, 'replay-blast-at-landing :: ' . json_encode(['t1' => $shot2['t1'] ?? null, 'hits' => array_map(fn($e) => $e['at'], $hits)]));
     }
 
     /** A drone on the left fires to the right, the way it faces. */
@@ -513,7 +513,7 @@ final class RoomsSimTest extends TestCase
         $events = [['t' => 'aifire', 'seat' => 1, 'w' => 'shell']];
         room_fire_shot($room, $events, 1, 'shell');
         $shot = array_values(array_filter($events, fn($e) => $e['t'] === 'shot'))[0] ?? null;
-        self::assertTrue($shot !== null && $shot['x1'] > $shot['x0'], 'drone-fires-its-facing' . ' :: ' . json_encode([$shot['x0'] ?? null, $shot['x1'] ?? null]));
+        self::assertTrue($shot !== null && $shot['x1'] > $shot['x0'], 'drone-fires-its-facing :: ' . json_encode([$shot['x0'] ?? null, $shot['x1'] ?? null]));
     }
 
     /** The lobby's silhouettes come from the terrain a room on that map plays. */
@@ -526,7 +526,7 @@ final class RoomsSimTest extends TestCase
             $ok = count($prof) === ROOM_PROFILE_N && min($prof) >= 0.0 && max($prof) <= 1.0
                 && abs($prof[0] - (415.0 - $terrain[0]) / 225.0) < 0.001
                 && abs($prof[ROOM_PROFILE_N - 1] - (415.0 - $terrain[719]) / 225.0) < 0.001;
-            self::assertTrue($ok, "map-profile-$id" . ' :: ' . json_encode([count($prof), min($prof), max($prof)]));
+            self::assertTrue($ok, "map-profile-$id :: " . json_encode([count($prof), min($prof), max($prof)]));
         }
         self::assertTrue(count(array_unique(array_map(fn($id) => json_encode(room_map_profile($id)), array_keys(ROOM_MAPS)))) === count(ROOM_MAPS), 'map-profiles-differ');
     }
@@ -537,7 +537,7 @@ final class RoomsSimTest extends TestCase
         $room = self::seatRoom(['ai', 'open', 'open']);
         room_start_round($room);
         self::assertTrue(count($room['tanks']) === 2 && room_fielded($room) === 2
-            && array_column($room['tanks'], 'seat') === [0, 1], 'open-seats-no-tanks' . ' :: ' . json_encode(array_column($room['tanks'], 'seat')));
+            && array_column($room['tanks'], 'seat') === [0, 1], 'open-seats-no-tanks :: ' . json_encode(array_column($room['tanks'], 'seat')));
         $room = self::seatRoom(['ai', 'ai', 'ai']);
         room_start_round($room);
         self::assertTrue(count($room['tanks']) === 4, 'all-seats-four-tanks');
@@ -558,22 +558,22 @@ final class RoomsSimTest extends TestCase
         room_start_round($room);
         $events = [];
         room_advance($room, $events);
-        self::assertTrue($room['phase'] === 'play' && $room['tanks'][$room['turn']]['kind'] === 'human', 'ai-turns-with-two-tanks' . ' :: ' . 'turn=' . $room['turn']);
+        self::assertTrue($room['phase'] === 'play' && $room['tanks'][$room['turn']]['kind'] === 'human', 'ai-turns-with-two-tanks :: ' . 'turn=' . $room['turn']);
         // The human's turn clock started on the advance above; while it runs, aiming
         // (a fresh lastAct) never resets it and the room waits.
         $left = room_turn_left($room);
-        self::assertTrue($left !== null && $left > ROOM_TURN_DEFAULT - 5 && $left <= ROOM_TURN_DEFAULT, 'turn-clock-runs' . ' :: ' . 'left=' . $left);
+        self::assertTrue($left !== null && $left > ROOM_TURN_DEFAULT - 5 && $left <= ROOM_TURN_DEFAULT, 'turn-clock-runs :: ' . 'left=' . $left);
         $room['seats'][0]['lastAct'] = microtime(true);
         $room['clock']['at'] -= 30;
         self::assertTrue(room_turn_left($room) < ROOM_TURN_DEFAULT - 29, 'turn-clock-ignores-aim');
         $events = [];
         room_advance($room, $events);
-        self::assertTrue(count($events) === 0, 'turn-clock-waits' . ' :: ' . json_encode($events));
+        self::assertTrue(count($events) === 0, 'turn-clock-waits :: ' . json_encode($events));
         $room['clock']['at'] = 0; // out of time: the crew fires for the human, then the lone drone answers
         $events = [];
         room_advance($room, $events);
         $aiShots = count(array_filter($events, fn($e) => $e['t'] === 'aifire'));
-        self::assertTrue($aiShots >= 1 && $aiShots <= 2, 'lone-drone-fires' . ' :: ' . 'aifire=' . $aiShots);
+        self::assertTrue($aiShots >= 1 && $aiShots <= 2, 'lone-drone-fires :: ' . 'aifire=' . $aiShots);
         self::assertTrue(count(array_filter($events, fn($e) => $e['t'] === 'auto')) === 1, 'turn-clock-auto-fires');
         // The next time it is the human's turn, the clock starts afresh.
         self::assertTrue(($room['tanks'][$room['turn']]['kind'] ?? '') !== 'human' || room_turn_left($room) > ROOM_TURN_DEFAULT - 5, 'turn-clock-fresh-next-turn');
@@ -609,9 +609,9 @@ final class RoomsSimTest extends TestCase
     public function testShopOpensAfterARound(): void
     {
         [$room, $events, $cash] = self::lostRoom(3);
-        self::assertTrue($room['phase'] === 'shop' && room_shop_left($room) > 90 - 2, 'lost-round-opens-the-shop' . ' :: ' . $room['phase']);
+        self::assertTrue($room['phase'] === 'shop' && room_shop_left($room) > 90 - 2, 'lost-round-opens-the-shop :: ' . $room['phase']);
         self::assertTrue($room['seats'][0]['lives'] === 2 && ($room['cash'][0] ?? 0) === $cash, 'lost-round-costs-a-life-pays-nothing');
-        self::assertTrue(array_column($events, 't') === ['roundlost'], 'lost-round-says-so' . ' :: ' . json_encode(array_column($events, 't')));
+        self::assertTrue(array_column($events, 't') === ['roundlost'], 'lost-round-says-so :: ' . json_encode(array_column($events, 't')));
         room_shop_set_ready($room, 0, true);
         self::assertTrue(room_shop_settle($room) === true && $room['phase'] === 'play', 'lost-round-shop-starts-the-next-round');
         [$room, $events] = self::lostRoom(1);
@@ -640,12 +640,12 @@ final class RoomsSimTest extends TestCase
         unset($stall['pace']);
         $events = [];
         room_advance($stall, $events);
-        self::assertTrue($stall['phase'] === 'shop' && in_array('roundlost', array_column($events, 't'), true), 'drone-stalemate-ends-the-round' . ' :: ' . $stall['phase'] . ' ' . json_encode(array_column($events, 't')));
+        self::assertTrue($stall['phase'] === 'shop' && in_array('roundlost', array_column($events, 't'), true), 'drone-stalemate-ends-the-round :: ' . $stall['phase'] . ' ' . json_encode(array_column($events, 't')));
         $flowSrc = (string) file_get_contents(TANKITY_GAME_DIR . '/src/flow.ts');
         self::assertTrue((bool) preg_match('/WATCH_TURNS = ' . ROOM_WATCH_TURNS . ';/', $flowSrc), 'solo-and-rooms-share-the-stalemate-cap');
 
         $room = self::shopRoom();
-        self::assertTrue($room['phase'] === 'shop' && room_shop_left($room) > 90 - 2 && room_shop_left($room) <= 90, 'shop-opens-with-clock' . ' :: ' . $room['phase'] . ' ' . (string) room_shop_left($room));
+        self::assertTrue($room['phase'] === 'shop' && room_shop_left($room) > 90 - 2 && room_shop_left($room) <= 90, 'shop-opens-with-clock :: ' . $room['phase'] . ' ' . (string) room_shop_left($room));
         $snap = room_snapshot($room, 0, 0);
         self::assertTrue($snap['shopLeft'] > 85 && $snap['seats'][0]['ready'] === false && $snap['seats'][2]['ready'] === false, 'shop-snapshot-carries-clock-and-ready');
         self::assertTrue(room_shop_left(['phase' => 'play']) === null, 'shop-clock-null-in-play');
@@ -767,7 +767,7 @@ final class RoomsSimTest extends TestCase
         $events = [];
         room_end_round($room, $events);
         $won = array_values(array_filter($events, fn($e) => $e['t'] === 'roundwin'));
-        self::assertTrue(count($won) === 1 && $won[0]['seat'] === 0 && $won[0]['round'] === 1, 'ffa-roundwin-names-the-winner' . ' :: ' . json_encode($events));
+        self::assertTrue(count($won) === 1 && $won[0]['seat'] === 0 && $won[0]['round'] === 1, 'ffa-roundwin-names-the-winner :: ' . json_encode($events));
         self::assertTrue(($room['cash'][0] ?? 0) > $cash0 && ($room['cash'][1] ?? 0) === $cash1
             && ($room['scores'][0] ?? 0) > 0 && ($room['scores'][1] ?? 0) === 0, 'ffa-winner-paid-loser-not');
         self::assertTrue($room['seats'][0]['lives'] === 3 && $room['seats'][1]['lives'] === 2, 'ffa-winner-keeps-lives-loser-loses-one');
@@ -861,13 +861,13 @@ final class RoomsSimTest extends TestCase
             $lagGapless = $lagGapless && $e['seq'] === $lagSince + 1;
             $lagSince = $e['seq'];
         }
-        self::assertTrue($room['phase'] === 'shop', 'drones-only-battle-ends' . ' :: ' . $room['phase'] . " after $turnsSeen turns");
-        self::assertTrue($onePerPoll && $turnsSeen >= 2, 'drones-only-one-turn-per-poll' . ' :: ' . "turns=$turnsSeen");
+        self::assertTrue($room['phase'] === 'shop', 'drones-only-battle-ends :: ' . $room['phase'] . " after $turnsSeen turns");
+        self::assertTrue($onePerPoll && $turnsSeen >= 2, 'drones-only-one-turn-per-poll :: ' . "turns=$turnsSeen");
         self::assertTrue($sawWatch, 'drones-only-volleys-are-marked-for-speed');
-        self::assertTrue($minWait >= ROOM_DRONE_PACE_MIN / ROOM_DRONE_SPEED - 0.001 && $minWait < ROOM_DRONE_PACE_MIN, 'drones-only-gap-is-a-third' . ' :: ' . 'min wait=' . $minWait);
+        self::assertTrue($minWait >= ROOM_DRONE_PACE_MIN / ROOM_DRONE_SPEED - 0.001 && $minWait < ROOM_DRONE_PACE_MIN, 'drones-only-gap-is-a-third :: ' . 'min wait=' . $minWait);
         self::assertTrue($gapless, 'drones-only-no-volley-dropped-for-a-client-polling-every-time');
         self::assertTrue($lagGapless && $lagSince === ($room['seq'] ?? 0), 'drones-only-no-volley-dropped-for-a-laggard');
-        self::assertTrue(ROOM_EVENT_KEEP >= 5 * $maxVolley, 'event-buffer-outlasts-many-volleys' . ' :: ' . "keep=" . ROOM_EVENT_KEEP . " volley=$maxVolley");
+        self::assertTrue(ROOM_EVENT_KEEP >= 5 * $maxVolley, 'event-buffer-outlasts-many-volleys :: ' . "keep=" . ROOM_EVENT_KEEP . " volley=$maxVolley");
         $lost = array_values(array_filter($room['events'], fn($e) => $e['t'] === 'roundlost'));
         self::assertTrue(count($lost) === 1 && !isset($lost[0]['seat']), 'drones-only-battle-is-roundlost');
         self::assertTrue($room['seats'][0]['lives'] === 2 && $room['seats'][1]['lives'] === 2, 'drones-only-every-human-loses-a-life');
@@ -894,11 +894,11 @@ final class RoomsSimTest extends TestCase
         $room = self::battle(1, 2, 3, 5);
         $events = [['t' => 'aifire', 'seat' => 1, 'w' => 'shell', 'watch' => true], ['t' => 'shot', 't1' => 9.0, 'at' => 0.0]];
         room_pace_stamp($room, $events, 0);
-        self::assertTrue(abs($room['pace']['wait'] - (ROOM_AIM_MAX + 9.0 + ROOM_VOLLEY_LINGER) / ROOM_DRONE_SPEED) < 0.001, 'pace-follows-the-flight-time' . ' :: ' . (string) $room['pace']['wait']);
+        self::assertTrue(abs($room['pace']['wait'] - (ROOM_AIM_MAX + 9.0 + ROOM_VOLLEY_LINGER) / ROOM_DRONE_SPEED) < 0.001, 'pace-follows-the-flight-time :: ' . (string) $room['pace']['wait']);
         $events = [['t' => 'aifire', 'seat' => 1, 'w' => 'shell'], ['t' => 'shot', 't1' => 0.2, 'at' => 0.0]];
         room_pace_stamp($room, $events, 0);
         // A short volley still waits out the client's longest aim swing and the tail.
-        self::assertTrue(abs($room['pace']['wait'] - max(ROOM_DRONE_PACE_MIN, ROOM_AIM_MAX + 0.2 + ROOM_VOLLEY_LINGER)) < 0.001 && $room['pace']['wait'] >= ROOM_DRONE_PACE_MIN, 'pace-covers-aim-swing-and-tail' . ' :: ' . (string) $room['pace']['wait']);
+        self::assertTrue(abs($room['pace']['wait'] - max(ROOM_DRONE_PACE_MIN, ROOM_AIM_MAX + 0.2 + ROOM_VOLLEY_LINGER)) < 0.001 && $room['pace']['wait'] >= ROOM_DRONE_PACE_MIN, 'pace-covers-aim-swing-and-tail :: ' . (string) $room['pace']['wait']);
     }
 
     /** With a human standing the drones still answer inline, unpaced. */
@@ -927,7 +927,7 @@ final class RoomsSimTest extends TestCase
         }
         $kinds = array_column($room['events'], 't');
         self::assertTrue($room['phase'] === 'over' && in_array('eliminated', $kinds, true)
-            && in_array('matchover', $kinds, true) && in_array('roundlost', $kinds, true), 'last-life-ends-the-match-after-the-drones-finish' . ' :: ' . $room['phase']);
+            && in_array('matchover', $kinds, true) && in_array('roundlost', $kinds, true), 'last-life-ends-the-match-after-the-drones-finish :: ' . $room['phase']);
         // ...but a second human with lives left keeps the room in the shop.
         $room = self::battle(2, 1, 1, 8);
         $room['seats'][1]['lives'] = 2;
@@ -943,7 +943,7 @@ final class RoomsSimTest extends TestCase
     {
         foreach ([['easy', 'easy'], ['normal', 'normal'], ['hard', 'hard'], [null, 'normal'], ['', 'normal'], ['HARD', 'normal'],
             [' hard', 'normal'], ['brutal', 'normal'], [2, 'normal'], [['hard'], 'normal'], [true, 'normal']] as $i => [$raw, $want]) {
-            self::assertTrue(room_parse_difficulty($raw) === $want, "difficulty-parse-$i" . ' :: ' . json_encode($raw) . ' -> ' . room_parse_difficulty($raw));
+            self::assertTrue(room_parse_difficulty($raw) === $want, "difficulty-parse-$i :: " . json_encode($raw) . ' -> ' . room_parse_difficulty($raw));
         }
         $old = room_new('OLDR', 'abc');
         unset($old['difficulty']);
@@ -974,10 +974,10 @@ final class RoomsSimTest extends TestCase
         }
         foreach ([1, 3] as $round) {
             $med = array_map(fn($k) => self::median($misses[$k][$round]), [0, 1, 2, 3]);
-            self::assertTrue($med[1] < $med[0] && $med[2] < $med[1] && $med[3] <= $med[2] + 3, "bracket-misses-shrink-round$round" . ' :: ' . // the last shots sit on the hull-edge floor
+            self::assertTrue($med[1] < $med[0] && $med[2] < $med[1] && $med[3] <= $med[2] + 3, "bracket-misses-shrink-round$round :: " . // the last shots sit on the hull-edge floor
                 'median |miss| by shot ' . implode(', ', array_map('round', $med)));
         }
-        self::assertTrue($hitWithin4 >= 0.75 * 2 * $seeds, 'bracket-hits-within-4-shots-in-most-seeds' . ' :: ' . "$hitWithin4 of " . (2 * $seeds));
+        self::assertTrue($hitWithin4 >= 0.75 * 2 * $seeds, 'bracket-hits-within-4-shots-in-most-seeds :: ' . "$hitWithin4 of " . (2 * $seeds));
     }
 
     /** The ranging shot starts at zero corrections and every shot at the same standing target adds one, up to the cap; then it starts over. */
@@ -989,7 +989,7 @@ final class RoomsSimTest extends TestCase
             self::droneTurn($room, 1);
             $ns[] = $room['tanks'][1]['brk']['n'];
         }
-        self::assertTrue($ns === [0, 1, 2, 3, 4, 5, 0], 'bracket-corrections-count-up-to-the-cap-then-restart' . ' :: ' . implode(',', $ns));
+        self::assertTrue($ns === [0, 1, 2, 3, 4, 5, 0], 'bracket-corrections-count-up-to-the-cap-then-restart :: ' . implode(',', $ns));
     }
 
     /** A target that drives off, or a gunner that moves, goes back to a fresh solution. */
@@ -1001,13 +1001,13 @@ final class RoomsSimTest extends TestCase
         $before = $room['tanks'][1]['brk']['n'];
         $room['tanks'][0]['x'] += 40.0;
         self::droneTurn($room, 1);
-        self::assertTrue($before === 1 && $room['tanks'][1]['brk']['n'] === 0, 'bracket-target-moved-resets-corrections' . ' :: ' . "before=$before after=" . $room['tanks'][1]['brk']['n']);
+        self::assertTrue($before === 1 && $room['tanks'][1]['brk']['n'] === 0, 'bracket-target-moved-resets-corrections :: ' . "before=$before after=" . $room['tanks'][1]['brk']['n']);
         self::droneTurn($room, 1);
         self::droneTurn($room, 1);
         $before = $room['tanks'][1]['brk']['n'];
         $room['tanks'][1]['x'] -= 25.0;
         self::droneTurn($room, 1);
-        self::assertTrue($before >= 1 && $room['tanks'][1]['brk']['n'] === 0, 'bracket-gunner-moved-resets-corrections' . ' :: ' . "before=$before after=" . $room['tanks'][1]['brk']['n']);
+        self::assertTrue($before >= 1 && $room['tanks'][1]['brk']['n'] === 0, 'bracket-gunner-moved-resets-corrections :: ' . "before=$before after=" . $room['tanks'][1]['brk']['n']);
         $room = self::bracketRoom(5, 2);
         self::droneTurn($room, 1);
         $room['tanks'][0]['x'] += ROOM_BRK_DRIFT - 1.0; // a nudge inside the tolerance still counts as standing still
@@ -1030,7 +1030,7 @@ final class RoomsSimTest extends TestCase
             }
             $stuck += $same ? 1 : 0;
         }
-        self::assertTrue($stuck === 20, 'bracket-keeps-its-target' . ' :: ' . "$stuck of 20 seeds");
+        self::assertTrue($stuck === 20, 'bracket-keeps-its-target :: ' . "$stuck of 20 seeds");
         $room = self::bracketRoom(9, 3, [self::mk(2, 'ai', 330.0, 1)]);
         self::droneTurn($room, 1);
         $first = $room['tanks'][1]['brk']['t'];
@@ -1039,7 +1039,7 @@ final class RoomsSimTest extends TestCase
         self::assertTrue($room['tanks'][1]['brk']['t'] !== $first && $room['tanks'][1]['brk']['n'] === 0, 'bracket-switches-when-the-target-dies');
 
         // The memory is a handful of numbers per drone.
-        self::assertTrue(strlen(json_encode($room['tanks'][1]['brk'])) < 160, 'bracket-memory-is-small' . ' :: ' . (string) strlen(json_encode($room['tanks'][1]['brk'])));
+        self::assertTrue(strlen(json_encode($room['tanks'][1]['brk'])) < 160, 'bracket-memory-is-small :: ' . (string) strlen(json_encode($room['tanks'][1]['brk'])));
     }
 
     /** Drone strategies. A scene: a human leading on score at x=100, a drone shooter (seat 1) at 520, a weak drone at 300 and a strong, nearest drone at 450 with kills; each strategy must pick its own target. */
@@ -1069,18 +1069,18 @@ final class RoomsSimTest extends TestCase
             $c = room_ai_choose($room, $room['tanks'][1]);
             $lobAngles[] = $c['angle'];
         }
-        self::assertTrue(self::median($lobAngles) >= 60, 'tactic-lobber-lobs' . ' :: ' . implode(',', $lobAngles));
+        self::assertTrue(self::median($lobAngles) >= 60, 'tactic-lobber-lobs :: ' . implode(',', $lobAngles));
         $room = self::scene('lobber', ['ammo' => ['needle' => 1, 'buck' => 2]], [], ['x' => 250.0]);
         self::assertTrue(room_ai_choose($room, $room['tanks'][1])['wkey'] === 'buck', 'tactic-lobber-prefers-area-guns');
         // Its target 70 px off, every high arc of Buckshot would reach the lobber itself: it fires a gun that spares it.
         $room = self::scene('lobber', ['ammo' => ['needle' => 1, 'buck' => 2]]);
         $c = room_ai_choose($room, $room['tanks'][1]);
-        self::assertTrue($room['tanks'][1]['brk']['t'] === 3 && $c['wkey'] !== 'buck', 'tactic-lobber-spares-itself-point-blank' . ' :: ' . json_encode($c));
+        self::assertTrue($room['tanks'][1]['brk']['t'] === 3 && $c['wkey'] !== 'buck', 'tactic-lobber-spares-itself-point-blank :: ' . json_encode($c));
         // Glory goes for the drone with 4 kills, 70 px off: every big blast would reach the gunner itself, so it fires the Shell.
         $room = self::scene('glory', ['ammo' => ['mortar' => 2, 'heavy' => 2, 'buck' => 2]]);
         self::assertTrue(room_ai_choose($room, $room['tanks'][1])['wkey'] === 'shell', 'tactic-glory-spares-itself');
         // A sniper's hands are steadier: a smaller spread of aims than a bully's.
-        self::assertTrue(self::spread('sniper') < self::spread('bully'), 'tactic-sniper-aims-steadier' . ' :: ' . round(self::spread('sniper'), 2) . ' vs ' . round(self::spread('bully'), 2));
+        self::assertTrue(self::spread('sniper') < self::spread('bully'), 'tactic-sniper-aims-steadier :: ' . round(self::spread('sniper'), 2) . ' vs ' . round(self::spread('bully'), 2));
     }
 
     /** A dry spell flips the strategy, never before three dry turns, and resets dry. */
@@ -1104,9 +1104,9 @@ final class RoomsSimTest extends TestCase
             $firstFlip[] = $flippedAt;
         }
         $flips = array_filter($firstFlip, fn($k) => $k !== null);
-        self::assertTrue(count($flips) > 0 && min($flips) >= ROOM_DRY_FLIP, 'tactic-no-flip-before-three-dry-turns' . ' :: ' . 'earliest=' . (count($flips) ? min($flips) : 'none'));
+        self::assertTrue(count($flips) > 0 && min($flips) >= ROOM_DRY_FLIP, 'tactic-no-flip-before-three-dry-turns :: ' . 'earliest=' . (count($flips) ? min($flips) : 'none'));
         self::assertTrue($flipOk, 'tactic-flip-resets-dry-and-switches');
-        self::assertTrue(count($flips) >= 60, 'tactic-flips-happen-in-a-dry-spell' . ' :: ' . count($flips) . ' of 80 seeds within 12 turns');
+        self::assertTrue(count($flips) >= 60, 'tactic-flips-happen-in-a-dry-spell :: ' . count($flips) . ' of 80 seeds within 12 turns');
         // A drone that keeps hurting someone never flips.
         $flipped = 0;
         for ($seed = 1; $seed <= 30; $seed++) {
@@ -1117,7 +1117,7 @@ final class RoomsSimTest extends TestCase
                 $flipped += isset(room_ai_choose($room, $room['tanks'][1])['tactic']) ? 1 : 0;
             }
         }
-        self::assertTrue($flipped === 0, 'tactic-no-flip-while-hurting-someone' . ' :: ' . (string) $flipped);
+        self::assertTrue($flipped === 0, 'tactic-no-flip-while-hurting-someone :: ' . (string) $flipped);
     }
 
     /** Assignment: random per seed, the same every time for a seed, all six dealt. */
@@ -1127,7 +1127,7 @@ final class RoomsSimTest extends TestCase
         for ($seed = 1; $seed <= 200; $seed++) {
             $seen[self::deal($seed)] = true;
         }
-        self::assertTrue(count($seen) === 6 && array_diff(ROOM_TACTICS, array_keys($seen)) === [], 'tactic-assignment-covers-all-six' . ' :: ' . implode(',', array_keys($seen)));
+        self::assertTrue(count($seen) === 6 && array_diff(ROOM_TACTICS, array_keys($seen)) === [], 'tactic-assignment-covers-all-six :: ' . implode(',', array_keys($seen)));
         self::assertTrue(self::deal(41) === self::deal(41) && self::deal(7) === self::deal(7), 'tactic-assignment-is-deterministic');
         // Dealt at round start and kept; a seat taken over by a bot gets one too.
         $seats = [['human' => true, 'name' => 'AAA', 'initials' => 'AAA', 'lives' => 3, 'mode' => 'human'],
@@ -1137,8 +1137,8 @@ final class RoomsSimTest extends TestCase
         $first = array_map(fn($t) => $t['s'] ?? null, $room['tanks']);
         room_start_round($room);
         $again = array_map(fn($t) => $t['s'] ?? null, $room['tanks']);
-        self::assertTrue($first[0] === null && in_array($first[1], ROOM_TACTICS, true) && in_array($first[2], ROOM_TACTICS, true), 'tactic-dealt-to-each-drone-at-round-start' . ' :: ' . json_encode($first));
-        self::assertTrue($first === $again, 'tactic-kept-from-round-to-round' . ' :: ' . json_encode([$first, $again]));
+        self::assertTrue($first[0] === null && in_array($first[1], ROOM_TACTICS, true) && in_array($first[2], ROOM_TACTICS, true), 'tactic-dealt-to-each-drone-at-round-start :: ' . json_encode($first));
+        self::assertTrue($first === $again, 'tactic-kept-from-round-to-round :: ' . json_encode([$first, $again]));
     }
 
     /** Damage bookkeeping: whoever last hurt a unit, whether the shooter dealt damage, kills. */
@@ -1148,7 +1148,7 @@ final class RoomsSimTest extends TestCase
         $events = [];
         room_explode($room, $events, $room['tanks'][0], 'mortar', 340.0, 370.0, 1, null);
         self::assertTrue(($room['tanks'][1]['lastHitBy'] ?? null) === 0 && !empty($room['tanks'][0]['dealt'])
-            && empty($room['tanks'][2]['dealt']) && $room['tanks'][1]['hp'] === 0 && ($room['tanks'][0]['kills'] ?? 0) === 1 && !isset($room['tanks'][0]['lastHitBy']), 'tactic-hit-records-attacker-and-damage' . ' :: ' . json_encode([$room['tanks'][0], $room['tanks'][1]['lastHitBy'] ?? null]));
+            && empty($room['tanks'][2]['dealt']) && $room['tanks'][1]['hp'] === 0 && ($room['tanks'][0]['kills'] ?? 0) === 1 && !isset($room['tanks'][0]['lastHitBy']), 'tactic-hit-records-attacker-and-damage :: ' . json_encode([$room['tanks'][0], $room['tanks'][1]['lastHitBy'] ?? null]));
     }
 
     /** Roller: touching down it does not burst but rolls the ground, downhill gaining speed, and bursts on a unit, at rest in a dip, or off the board. */
@@ -1172,7 +1172,7 @@ final class RoomsSimTest extends TestCase
         [$after, $events] = self::fireRoller($room, 45.0, 44.0);
         $shot = self::shotOf($events);
         $hits = self::hitsOn($events, 1);
-        self::assertTrue(count($hits) === 1 && $hits[0]['direct'] && $hits[0]['dmg'] > (int) $roller['dmg'], 'roller-rolls-down-and-hits' . ' :: ' . json_encode($hits));
+        self::assertTrue(count($hits) === 1 && $hits[0]['direct'] && $hits[0]['dmg'] > (int) $roller['dmg'], 'roller-rolls-down-and-hits :: ' . json_encode($hits));
         $path = self::pathOf($shot);
         $landed = null;
         foreach ($path as $i => [$px, $py]) {
@@ -1180,11 +1180,11 @@ final class RoomsSimTest extends TestCase
                 $landed = $i;
             }
         }
-        self::assertTrue($landed !== null && count($path) - $landed > 8, 'roller-path-rolls-after-landing' . ' :: ' . 'landed point ' . json_encode($landed) . ' of ' . count($path));
+        self::assertTrue($landed !== null && count($path) - $landed > 8, 'roller-path-rolls-after-landing :: ' . 'landed point ' . json_encode($landed) . ' of ' . count($path));
         self::assertTrue(array_reduce(array_slice($path, (int) $landed + 1, -1), fn($ok, $p) => $ok && abs($p[1] - (room_ground_at($hills, $p[0]) - ROOM_ROLL_LIFT)) < 2.0, true), 'roller-path-follows-the-ground');
         self::assertTrue(abs($shot['x1'] - $path[count($path) - 1][0]) < 1.0 && $shot['r'] === (float) $roller['radius'], 'roller-bursts-where-the-shot-ends');
         self::assertTrue($after['terrain'][(int) round($shot['x1'])] > $hills[(int) round($shot['x1'])], 'roller-burst-craters-the-ground');
-        self::assertTrue($shot['t1'] > 1.0 && $shot['x1'] > 200.0 && $shot['x1'] < 300.0, 'roller-burst-after-landing' . ' :: ' . json_encode([$shot['t1'], $shot['x1']]));
+        self::assertTrue($shot['t1'] > 1.0 && $shot['x1'] > 200.0 && $shot['x1'] < 300.0, 'roller-burst-after-landing :: ' . json_encode([$shot['t1'], $shot['x1']]));
     }
 
     /** With nobody to touch it settles in the valley and craters there. */
@@ -1197,9 +1197,9 @@ final class RoomsSimTest extends TestCase
         $room = self::onHills([$gun, self::tank(1, 'ai', 640.0, 100)]);
         [$after, $events] = self::fireRoller($room, 45.0, 52.0);
         $shot = self::shotOf($events);
-        self::assertTrue(abs($shot['x1'] - 300.0) < 12.0 && abs($shot['y1'] - $hills[300]) < 4.0, 'roller-rests-in-the-valley' . ' :: ' . json_encode([$shot['x1'], $shot['y1']]));
+        self::assertTrue(abs($shot['x1'] - 300.0) < 12.0 && abs($shot['y1'] - $hills[300]) < 4.0, 'roller-rests-in-the-valley :: ' . json_encode([$shot['x1'], $shot['y1']]));
         self::assertTrue($after['terrain'][300] > $hills[300] + 20.0 && count(self::hitsOn($events, 1)) === 0, 'roller-valley-crater');
-        self::assertTrue($shot['t1'] < 0.9 + (float) $roller['rollTime'] - 0.2, 'roller-valley-rest-before-time-up' . ' :: ' . (string) $shot['t1']);
+        self::assertTrue($shot['t1'] < 0.9 + (float) $roller['rollTime'] - 0.2, 'roller-valley-rest-before-time-up :: ' . (string) $shot['t1']);
     }
 
     /** Wind does not push a rolling ball: the same shot, windy, rolls the same way once down (the landing differs, the roll from a spot does not). */
@@ -1209,7 +1209,7 @@ final class RoomsSimTest extends TestCase
         $roller = $weapons['roller'];
         $flatTerrain = array_fill(0, 720, 400.0);
         [$rx1, $ry1] = room_roll_out($flatTerrain, 100.0, 120.0, 30.0, $roller);
-        self::assertTrue($rx1 > 150.0 && $rx1 < 260.0 && $ry1 === 400.0, 'roller-flat-roll-coasts-then-stops' . ' :: ' . json_encode([$rx1, $ry1]));
+        self::assertTrue($rx1 > 150.0 && $rx1 < 260.0 && $ry1 === 400.0, 'roller-flat-roll-coasts-then-stops :: ' . json_encode([$rx1, $ry1]));
         $slow = room_roll_out($flatTerrain, 100.0, 10.0, 5.0, $roller);
         self::assertTrue(abs($slow[0] - 100.0) < 0.001, 'roller-barely-moving-stays-put');
     }
@@ -1227,7 +1227,7 @@ final class RoomsSimTest extends TestCase
         $room['tanks'][1]['y'] = $down[100];
         [$after, $events] = self::fireRoller($room, 35.0, 20.0);
         $shot = self::shotOf($events);
-        self::assertTrue($shot['x1'] >= 718.0 && $shot['r'] > 0 && !in_array('fizzle', array_column($events, 't'), true), 'roller-bursts-at-the-edge' . ' :: ' . json_encode([$shot['x1'], $shot['r']]));
+        self::assertTrue($shot['x1'] >= 718.0 && $shot['r'] > 0 && !in_array('fizzle', array_column($events, 't'), true), 'roller-bursts-at-the-edge :: ' . json_encode([$shot['x1'], $shot['r']]));
     }
 
     /** A roller that is still airborne when it meets a unit bursts as a direct hit, like a shell. */
@@ -1238,7 +1238,7 @@ final class RoomsSimTest extends TestCase
         $room = self::flatRoom([self::tank(0, 'human', 100.0, 100), self::tank(1, 'human', 300.0, 100)]);
         $events = [];
         $end = room_fly_arc($room, $events, $room['tanks'][0], $roller, 'roller', 0, 285.0, 392.0, 300.0, 0.0, 0.5, false, null);
-        self::assertTrue($end[0] === 'hit' && $end[5] === 1 && $end[2] < 395.0, 'roller-airborne-hit-is-direct' . ' :: ' . json_encode([$end[0], $end[5], $end[2]]));
+        self::assertTrue($end[0] === 'hit' && $end[5] === 1 && $end[2] < 395.0, 'roller-airborne-hit-is-direct :: ' . json_encode([$end[0], $end[5], $end[2]]));
     }
 
     /** The gunner is safe from its own roller until it has left the gunner's box, and it passes under a drone's body and hits the column. */
@@ -1259,7 +1259,7 @@ final class RoomsSimTest extends TestCase
     {
         $hills = self::hills();
         $land = room_sim_shot($hills, 0.0, 74.0, 342.0, 45.0, 52.0, 'roller', 1, 720);
-        self::assertTrue(!$land['oob'] && abs($land['x'] - 300.0) < 12.0, 'roller-aim-predicts-the-rest' . ' :: ' . json_encode($land));
+        self::assertTrue(!$land['oob'] && abs($land['x'] - 300.0) < 12.0, 'roller-aim-predicts-the-rest :: ' . json_encode($land));
     }
 
     /** Terrain revisions: the counter rises exactly when the hills change. */
@@ -1269,9 +1269,9 @@ final class RoomsSimTest extends TestCase
         $revRoom['terrainRev'] = 7;
         $revEvents = [];
         room_explode($revRoom, $revEvents, $revRoom['tanks'][0], 'shell', 200.0, 10.0, null); // bursts in the sky
-        self::assertTrue($revRoom['terrainRev'] === 7, 'rev-steady-when-nothing-is-carved' . ' :: ' . 'rev=' . $revRoom['terrainRev']);
+        self::assertTrue($revRoom['terrainRev'] === 7, 'rev-steady-when-nothing-is-carved :: ' . 'rev=' . $revRoom['terrainRev']);
         room_explode($revRoom, $revEvents, $revRoom['tanks'][0], 'shell', 200.0, 400.0, null); // bursts on the ground
-        self::assertTrue($revRoom['terrainRev'] === 8 && max($revRoom['terrain']) > 400.0, 'rev-bumps-on-a-crater' . ' :: ' . 'rev=' . $revRoom['terrainRev']);
+        self::assertTrue($revRoom['terrainRev'] === 8 && max($revRoom['terrain']) > 400.0, 'rev-bumps-on-a-crater :: ' . 'rev=' . $revRoom['terrainRev']);
         $legacy = self::flatRoom([self::tank(0, 'human', 100.0, 100)]);
         room_explode($legacy, $revEvents, $legacy['tanks'][0], 'shell', 200.0, 400.0, null);
         self::assertTrue($legacy['terrainRev'] === 2, 'rev-legacy-room-reads-as-1');
@@ -1311,7 +1311,7 @@ final class RoomsSimTest extends TestCase
             room_emit($gap, ['t' => 'hit', 'seat' => 1, 'dmg' => 1, 'by' => 0, 'direct' => false]);
         }
         $oldest = $gap['events'][0]['seq'];
-        self::assertTrue($oldest === 31 && $gap['seq'] === ROOM_EVENT_KEEP + 30, 'resync-fixture-dropped-events' . ' :: ' . "oldest=$oldest");
+        self::assertTrue($oldest === 31 && $gap['seq'] === ROOM_EVENT_KEEP + 30, 'resync-fixture-dropped-events :: ' . "oldest=$oldest");
         $lost = room_snapshot($gap, 0, 5, $gap['terrainRev']);
         self::assertTrue(($lost['resync'] ?? false) === true && count($lost['terrain'] ?? []) === 720 && count($lost['events']) === ROOM_EVENT_KEEP, 'resync-since-before-the-oldest-event');
         $edge = room_snapshot($gap, 0, $oldest - 1, $gap['terrainRev']);
@@ -1342,7 +1342,7 @@ final class RoomsSimTest extends TestCase
             $codeLib = 0;
             exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('require $argv[1]; echo "RAN";') . ' '
                 . escapeshellarg(TANKITY_GAME_DIR . '/server/' . $lib . '.php') . ' 2>&1', $outLib, $codeLib);
-            self::assertTrue($codeLib === 0 && $outLib === [], "server-$lib-guarded" . ' :: ' . $codeLib . ' ' . implode('|', array_slice($outLib, 0, 2)));
+            self::assertTrue($codeLib === 0 && $outLib === [], "server-$lib-guarded :: " . $codeLib . ' ' . implode('|', array_slice($outLib, 0, 2)));
         }
     }
 
@@ -1350,7 +1350,7 @@ final class RoomsSimTest extends TestCase
     public function testBeamsResolveAtOnce(): void
     {
         $zap = room_weapon_row(['key' => 'zap', 'dmg' => 45, 'radius' => 6, 'effect' => 'beam', 'range' => 520]);
-        self::assertTrue($zap['range'] === 520.0 && room_weapon_row(['key' => 'x'])['range'] === 0.0, 'weapon-row-reads-range' . ' :: ' . json_encode($zap['range']));
+        self::assertTrue($zap['range'] === 520.0 && room_weapon_row(['key' => 'x'])['range'] === 0.0, 'weapon-row-reads-range :: ' . json_encode($zap['range']));
         $gunner = ['angle' => 45.0, 'power' => 100.0, 'dirS' => 1] + self::tank(0, 'human', 100.0, 100);
         [$ax, $ay] = self::along($gunner, 120.0);
         [$bx, $by] = self::along($gunner, 220.0);
@@ -1360,15 +1360,15 @@ final class RoomsSimTest extends TestCase
         $beam = array_values(array_filter($events, fn($e) => $e['t'] === 'beam'))[0] ?? null;
         [$mx, $my] = room_muzzle($gunner);
         self::assertTrue($beam !== null && $beam['by'] === 0 && $beam['w'] === 'zap' && $beam['x0'] === $mx && $beam['y0'] === $my
-            && abs(room_dist($beam['x1'] - $mx, $beam['y1'] - $my) - 519.0) < 1e-9, 'beam-event' . ' :: ' . json_encode($beam));
+            && abs(room_dist($beam['x1'] - $mx, $beam['y1'] - $my) - 519.0) < 1e-9, 'beam-event :: ' . json_encode($beam));
         self::assertTrue(array_map(fn($e) => [$e['seat'], $e['dmg'], $e['direct']], array_values(array_filter($events, fn($e) => $e['t'] === 'hit')))
-            === [[1, 45, false], [2, 45, false]] && $room['tanks'][1]['hp'] === 55 && $room['tanks'][2]['hp'] === 55 && $room['tanks'][0]['hp'] === 100, 'beam-through-two-drones-once-each' . ' :: ' . json_encode($events));
+            === [[1, 45, false], [2, 45, false]] && $room['tanks'][1]['hp'] === 55 && $room['tanks'][2]['hp'] === 55 && $room['tanks'][0]['hp'] === 100, 'beam-through-two-drones-once-each :: ' . json_encode($events));
         self::assertTrue(($room['cash'][0] ?? 0) === 180 && ($room['tanks'][1]['lastHitBy'] ?? null) === 0 && !empty($room['tanks'][0]['dealt']), 'beam-pays-the-human');
         // Low power: a short beam stops short.
         $room = self::flatRoom([['power' => 20.0] + $gunner, ['y' => $by + 30] + self::tank(1, 'ai', $bx, 100)]);
         $events = [];
         room_fire_beam($room, $events, 0, $zap, 'zap');
-        self::assertTrue($room['tanks'][1]['hp'] === 100 && count($events) === 1, 'beam-short-power-stops-short' . ' :: ' . json_encode($events));
+        self::assertTrue($room['tanks'][1]['hp'] === 100 && count($events) === 1, 'beam-short-power-stops-short :: ' . json_encode($events));
         // Through a hill: the channel is carved, the ground's revision moves on, nothing else changes.
         $room = self::flatRoom([['angle' => 30.0] + $gunner]);
         for ($x = 200; $x <= 260; $x++) {
@@ -1380,7 +1380,7 @@ final class RoomsSimTest extends TestCase
         $want = $hill;
         room_beam_carve($want, $events[0]['x0'], $events[0]['y0'], $events[0]['x1'], $events[0]['y1'], 6.0);
         self::assertTrue($room['terrain'] === $want && $room['terrain'] !== $hill && array_slice($room['terrain'], 0, 190) === array_slice($hill, 0, 190)
-            && ($room['terrainRev'] ?? 1) === 2, 'beam-through-a-hill' . ' :: ' . json_encode(array_slice($room['terrain'], 200, 8)));
+            && ($room['terrainRev'] ?? 1) === 2, 'beam-through-a-hill :: ' . json_encode(array_slice($room['terrain'], 200, 8)));
         // Into a shield: the shield is spent, nothing else.
         $d = ['angle' => 20.0, 'power' => 100.0, 'dirS' => 1] + self::tank(0, 'ai', 100.0, 100);
         [$px, $py] = self::along($d, 150.0);
@@ -1388,7 +1388,7 @@ final class RoomsSimTest extends TestCase
         $room['shield'][1] = true;
         $events = [];
         room_fire_beam($room, $events, 0, $zap, 'zap');
-        self::assertTrue($room['shield'][1] === false && $room['tanks'][1]['hp'] === 100 && array_column($events, 't') === ['beam', 'shield'], 'beam-into-a-shield' . ' :: ' . json_encode($events));
+        self::assertTrue($room['shield'][1] === false && $room['tanks'][1]['hp'] === 100 && array_column($events, 't') === ['beam', 'shield'], 'beam-into-a-shield :: ' . json_encode($events));
     }
 
     /** Plasma: a ring around its gunner, falloff, the gunner spared, no crater. */
@@ -1400,17 +1400,17 @@ final class RoomsSimTest extends TestCase
         $events = [];
         room_fire_plasma($room, $events, 0, $ring, 'ring');
         self::assertTrue($room['tanks'][0]['hp'] === 100 && $room['tanks'][1]['hp'] === 100 - self::hurt(330.0) && $room['tanks'][2]['hp'] === 100 - self::hurt(380.0)
-            && $room['tanks'][3]['hp'] === 100, 'plasma-spares-firer' . ' :: ' . json_encode(array_column($room['tanks'], 'hp')));
-        self::assertTrue(($events[0] ?? null) === ['t' => 'ring', 'by' => 0, 'w' => 'ring', 'x' => 300.0, 'y' => 390.0, 'r' => 90.0], 'plasma-event' . ' :: ' . json_encode($events[0] ?? null));
+            && $room['tanks'][3]['hp'] === 100, 'plasma-spares-firer :: ' . json_encode(array_column($room['tanks'], 'hp')));
+        self::assertTrue(($events[0] ?? null) === ['t' => 'ring', 'by' => 0, 'w' => 'ring', 'x' => 300.0, 'y' => 390.0, 'r' => 90.0], 'plasma-event :: ' . json_encode($events[0] ?? null));
         self::assertTrue($room['terrain'] === $flatGround && !isset($room['terrainRev']), 'plasma-no-crater');
         $room = self::flatRoom([['power' => 30.0] + self::tank(0, 'human', 300.0, 100), self::tank(1, 'ai', 345.0, 100)]);
         $events = [];
         room_fire_plasma($room, $events, 0, $ring, 'ring');
-        self::assertTrue($events[0]['r'] === 27.0 && $room['tanks'][1]['hp'] === 100, 'plasma-power-30-small-ring' . ' :: ' . json_encode($events));
+        self::assertTrue($events[0]['r'] === 27.0 && $room['tanks'][1]['hp'] === 100, 'plasma-power-30-small-ring :: ' . json_encode($events));
         $room = self::flatRoom([['power' => 10.0] + self::tank(0, 'human', 300.0, 100)]);
         $events = [];
         room_fire_plasma($room, $events, 0, $ring, 'ring');
-        self::assertTrue($events[0]['r'] === 20.0, 'plasma-min-radius-20' . ' :: ' . json_encode($events));
+        self::assertTrue($events[0]['r'] === 20.0, 'plasma-min-radius-20 :: ' . json_encode($events));
     }
 
     /** A tracer's volley is its shot event and nothing else: radius 0, no burst, fizzle or hit, the ground and every unit as they were. */
@@ -1429,7 +1429,7 @@ final class RoomsSimTest extends TestCase
                 $kinds = array_column($events, 't');
                 $shot = array_values(array_filter($events, fn($e) => $e['t'] === 'shot'));
                 self::assertTrue($kinds === ['fire', 'shot'] && $shot[0]['r'] === 0.0 && $room['terrain'] === $ground
-                    && $room['tanks'][1]['hp'] === 100 && $room['tanks'][0]['hp'] === 100, "tracer-$k-$how-only-its-shot" . ' :: ' . json_encode($events));
+                    && $room['tanks'][1]['hp'] === 100 && $room['tanks'][0]['hp'] === 100, "tracer-$k-$how-only-its-shot :: " . json_encode($events));
             }
         }
     }
@@ -1447,7 +1447,7 @@ final class RoomsSimTest extends TestCase
             room_fire_shot($room, $events, 0, $k);
             $own = array_values(array_filter($events, fn($e) => $e['t'] === ($def['effect'] === 'beam' ? 'beam' : 'ring')));
             self::assertTrue(count($own) === 1 && $own[0]['at'] === 0.0 && !in_array('shot', array_column($events, 't'), true)
-                && $events[0]['at'] === 0.0, "no-flight-$k-resolves-at-once" . ' :: ' . json_encode($events));
+                && $events[0]['at'] === 0.0, "no-flight-$k-resolves-at-once :: " . json_encode($events));
         }
     }
 
@@ -1472,7 +1472,7 @@ final class RoomsSimTest extends TestCase
             $wkey = room_standin_shot($room, 0);
             $events = [['t' => 'auto', 'seat' => 0, 'w' => $wkey]];
             room_fire_shot($room, $events, 0, $wkey);
-            self::assertTrue($wkey === $k && $room['tanks'][1]['hp'] < 100 && $room['tanks'][0]['hp'] === 100, "standin-fires-$k" . ' :: ' . json_encode([$wkey, array_column($room['tanks'], 'hp')]));
+            self::assertTrue($wkey === $k && $room['tanks'][1]['hp'] < 100 && $room['tanks'][0]['hp'] === 100, "standin-fires-$k :: " . json_encode([$wkey, array_column($room['tanks'], 'hp')]));
         }
     }
 
@@ -1488,13 +1488,13 @@ final class RoomsSimTest extends TestCase
             $room = self::flatRoom([self::tank(0, 'human', 100.0, 100), self::tank(1, 'human', 400.0, 100)]);
             $room['weapon'] = [0 => $k];
             room_set_aim($room, 0, 0, $dip, 100);
-            self::assertTrue($room['tanks'][0]['angle'] === $dip && $room['tanks'][0]['power'] === 100.0, "aim-dips-with-$k" . ' :: ' . json_encode($room['tanks'][0]));
+            self::assertTrue($room['tanks'][0]['angle'] === $dip && $room['tanks'][0]['power'] === 100.0, "aim-dips-with-$k :: " . json_encode($room['tanks'][0]));
             room_set_aim($room, 0, 0, 180 - $dip + 9, null);
             self::assertTrue($room['tanks'][0]['angle'] === 180.0 - $dip, "aim-dips-the-far-side-with-$k");
             room_set_aim($room, 0, 0, $dip, null);
             $room['weapon'][0] = 'shell';
             room_set_aim($room, 0, 0, null, null);
-            self::assertTrue($room['tanks'][0]['angle'] === 10.0, "switching-$k-to-shell-reclamps" . ' :: ' . json_encode($room['tanks'][0]['angle']));
+            self::assertTrue($room['tanks'][0]['angle'] === 10.0, "switching-$k-to-shell-reclamps :: " . json_encode($room['tanks'][0]['angle']));
             room_set_aim($room, 0, 0, -20, null);
             self::assertTrue($room['tanks'][0]['angle'] === 10.0, 'shell-aim-stays-at-10');
             // A room fire at the dip with the beam: level ground, a hull 300 px off takes it.
@@ -1502,17 +1502,17 @@ final class RoomsSimTest extends TestCase
             $room['weapon'] = [0 => $k];
             $events = [['t' => 'fire', 'seat' => 0, 'w' => $k]];
             room_fire_shot($room, $events, 0, $k);
-            self::assertTrue($room['tanks'][1]['hp'] === 100 - (int) $def['dmg'], "$k-level-hits-a-hull-far-off" . ' :: ' . json_encode(array_column($room['tanks'], 'hp')));
+            self::assertTrue($room['tanks'][1]['hp'] === 100 - (int) $def['dmg'], "$k-level-hits-a-hull-far-off :: " . json_encode(array_column($room['tanks'], 'hp')));
             $room = self::flatRoom([['angle' => $dip, 'power' => 100.0] + self::tank(0, 'human', 100.0, 100), self::tank(1, 'human', 400.0, 100)]);
             $events = [['t' => 'fire', 'seat' => 0, 'w' => $k]];
             room_fire_shot($room, $events, 0, $k);
             $beamEv = array_values(array_filter($events, fn($e) => $e['t'] === 'beam'))[0];
-            self::assertTrue($room['tanks'][0]['angle'] === $dip && $beamEv['y1'] > $beamEv['y0'] && $room['tanks'][0]['hp'] === 100, "$k-fires-at-the-dip" . ' :: ' . json_encode($beamEv));
+            self::assertTrue($room['tanks'][0]['angle'] === $dip && $beamEv['y1'] > $beamEv['y0'] && $room['tanks'][0]['hp'] === 100, "$k-fires-at-the-dip :: " . json_encode($beamEv));
             // A Shell held at the dip leaves at its own minimum.
             $room = self::flatRoom([['angle' => $dip, 'power' => 40.0] + self::tank(0, 'human', 100.0, 100), self::tank(1, 'human', 400.0, 100)]);
             $events = [['t' => 'fire', 'seat' => 0, 'w' => 'shell']];
             room_fire_shot($room, $events, 0, 'shell');
-            self::assertTrue($room['tanks'][0]['angle'] === 10.0, 'shell-at-the-dip-fires-at-10' . ' :: ' . json_encode($room['tanks'][0]['angle']));
+            self::assertTrue($room['tanks'][0]['angle'] === 10.0, 'shell-at-the-dip-fires-at-10 :: ' . json_encode($room['tanks'][0]['angle']));
         }
     }
 
@@ -1542,7 +1542,7 @@ final class RoomsSimTest extends TestCase
             $wkey = room_standin_shot($room, 0);
             $events = [['t' => 'auto', 'seat' => 0, 'w' => $wkey]];
             room_fire_shot($room, $events, 0, $wkey);
-            self::assertTrue($wkey === $k && $room['tanks'][1]['hp'] < 100 && $room['tanks'][2]['hp'] < 100 && $room['tanks'][0]['hp'] === 100, "standin-fires-$k" . ' :: ' . json_encode([$wkey, array_column($room['tanks'], 'hp')]));
+            self::assertTrue($wkey === $k && $room['tanks'][1]['hp'] < 100 && $room['tanks'][2]['hp'] < 100 && $room['tanks'][0]['hp'] === 100, "standin-fires-$k :: " . json_encode([$wkey, array_column($room['tanks'], 'hp')]));
             // The burn is all inside its volley: a burn event, then each tick's hits stamped at landing + k x tick, and the pace (when the
             // next drone may fire) covers its last tick. Nothing burns on in the room, so a later poll has nothing to do for it.
             $burn = array_values(array_filter($events, fn($e) => $e['t'] === 'burn'))[0] ?? null;
@@ -1553,13 +1553,13 @@ final class RoomsSimTest extends TestCase
                 $want[] = round($burn['at'] + $i * room_tick_steps($def['tick']) / 60, 3);
             }
             self::assertTrue($burn !== null && $burn['t1'] === round($burn['at'] + $n * room_tick_steps($def['tick']) / 60, 3)
-                && $hitAts === $want && $room['pace']['wait'] >= $burn['t1'] + ROOM_AIM_MAX, "$k-burns-inside-its-volley" . ' :: ' . json_encode([$burn, $hitAts, $want, $room['pace']]));
+                && $hitAts === $want && $room['pace']['wait'] >= $burn['t1'] + ROOM_AIM_MAX, "$k-burns-inside-its-volley :: " . json_encode([$burn, $hitAts, $want, $room['pace']]));
             // The same volley with a Shell: the room keys a napalm volley leaves are among those any volley leaves.
             $shellRoom = $valeRoom();
             $shellEvents = [['t' => 'fire', 'seat' => 0, 'w' => 'shell']];
             room_fire_shot($shellRoom, $shellEvents, 0, 'shell');
             $tankKeys = array_merge(...array_map('array_keys', $room['tanks']));
-            self::assertTrue(array_diff(array_keys($room), array_keys($shellRoom)) === [] && preg_grep('/fire|burn|pool/i', $tankKeys) === [], "$k-leaves-no-fire-in-the-room" . ' :: ' . json_encode([array_keys($room), array_keys($shellRoom), $tankKeys]));
+            self::assertTrue(array_diff(array_keys($room), array_keys($shellRoom)) === [] && preg_grep('/fire|burn|pool/i', $tankKeys) === [], "$k-leaves-no-fire-in-the-room :: " . json_encode([array_keys($room), array_keys($shellRoom), $tankKeys]));
             self::assertTrue($room['terrain'] === $vale && !isset($room['terrainRev']), "$k-never-changes-the-ground");
         }
     }
@@ -1575,16 +1575,16 @@ final class RoomsSimTest extends TestCase
             $pool = room_fire_pool(array_fill(0, 720, 400.0), 300.0, $def['volume'], $def['flame'], $def['poolMin']);
             $width = $pool['x1'] - $pool['x0'] + 1;
             self::assertTrue(abs($width - $def['volume'] / $def['poolMin']) <= 2 && abs(($pool['x0'] + $pool['x1']) / 2 - 300) <= 1
-                && $pool['level'] === 400.0 - $def['poolMin'], "$k-puddle-on-flat" . ' :: ' . json_encode($pool));
+                && $pool['level'] === 400.0 - $def['poolMin'], "$k-puddle-on-flat :: " . json_encode($pool));
             $edge = room_fire_pool(array_fill(0, 720, 400.0), 5.0, $def['volume'], $def['flame'], $def['poolMin']);
-            self::assertTrue($edge['x0'] === 0 && $edge['x1'] > 5 && $edge['x1'] - $edge['x0'] + 1 < $def['volume'] / $def['poolMin'], "$k-puddle-at-the-edge-spills-its-overflow" . ' :: ' . json_encode($edge));
+            self::assertTrue($edge['x0'] === 0 && $edge['x1'] > 5 && $edge['x1'] - $edge['x0'] + 1 < $def['volume'] / $def['poolMin'], "$k-puddle-at-the-edge-spills-its-overflow :: " . json_encode($edge));
             // A drone's napalm comes down on a human on flat ground: every tick burns it.
             $room = self::flatRoom([self::tank(0, 'human', 400.0, 100), ['dirS' => -1] + self::tank(1, 'ai', 600.0, 200)]);
             $room += ['round' => 9, 'rng' => 4];
             $events = [];
             room_fire_burn($room, $events, 1, $def, $k, ['hit', 400.0, 400.0, 0.0, 80.0, null], 1.0);
             $n = room_burn_ticks($def['burn'], $def['tick']);
-            self::assertTrue($room['tanks'][0]['hp'] === 100 - $n * (int) $def['dmg'] && $room['terrain'] === array_fill(0, 720, 400.0), "$k-on-flat-burns-the-tank-in-its-puddle" . ' :: ' . json_encode([$room['tanks'][0]['hp'], array_filter($events, fn($e) => $e['t'] === 'burn')]));
+            self::assertTrue($room['tanks'][0]['hp'] === 100 - $n * (int) $def['dmg'] && $room['terrain'] === array_fill(0, 720, 400.0), "$k-on-flat-burns-the-tank-in-its-puddle :: " . json_encode([$room['tanks'][0]['hp'], array_filter($events, fn($e) => $e['t'] === 'burn')]));
         }
     }
 
@@ -1603,7 +1603,7 @@ final class RoomsSimTest extends TestCase
             $room += ['round' => 9, 'rng' => 4];
             $events = [];
             room_fire_burn($room, $events, 2, $def, $k, ['hit', 400.0, 370.0, 0.0, 80.0, null], 1.0);
-            self::assertTrue($room['tanks'][0]['hp'] === 100 && $room['tanks'][1]['hp'] < 100, "$k-never-burns-a-buried-tank" . ' :: ' . json_encode(array_column($room['tanks'], 'hp')));
+            self::assertTrue($room['tanks'][0]['hp'] === 100 && $room['tanks'][1]['hp'] < 100, "$k-never-burns-a-buried-tank :: " . json_encode(array_column($room['tanks'], 'hp')));
         }
     }
 
@@ -1616,7 +1616,7 @@ final class RoomsSimTest extends TestCase
             self::assertTrue(is_array($fixture) && ($fixture['status'] ?? null) === $status, "protocol-$name-present");
             $want = json_encode(protocol_shape($fixture['body'] ?? null));
             $have = json_encode(protocol_shape(protocol_wire($body)));
-            self::assertTrue($want === $have, "protocol-$name-shape" . ' :: ' . ($want === $have ? '' : 'run make protocol and read the diff; then teach the client the new shape'));
+            self::assertTrue($want === $have, "protocol-$name-shape :: " . ($want === $have ? '' : 'run make protocol and read the diff; then teach the client the new shape'));
         }
         foreach (['error-too-fast' => 429, 'error-not-your-turn' => 409, 'create-reply' => 200, 'join-reply' => 200] as $name => $status) {
             $fixture = json_decode((string) @file_get_contents(TANKITY_GAME_DIR . "/protocol/$name.json"), true);
@@ -1625,6 +1625,6 @@ final class RoomsSimTest extends TestCase
         }
         $fire = json_decode((string) @file_get_contents(TANKITY_GAME_DIR . '/protocol/play-after-fire.json'), true);
         $types = array_column($fire['body']['room']['events'] ?? [], 't');
-        self::assertTrue(in_array('fire', $types, true) && in_array('shot', $types, true) && in_array('hit', $types, true), 'protocol-fire-has-shot-and-hit' . ' :: ' . implode(',', $types));
+        self::assertTrue(in_array('fire', $types, true) && in_array('shot', $types, true) && in_array('hit', $types, true), 'protocol-fire-has-shot-and-hit :: ' . implode(',', $types));
     }
 }

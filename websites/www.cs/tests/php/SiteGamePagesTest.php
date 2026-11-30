@@ -58,7 +58,7 @@ final class SiteGamePagesTest extends TestCase
     {
         [$stale, $notes] = site_pages_sync($this->root, $this->site, false);
         sort($stale);
-        self::assertTrue($stale === ['arty', 'mounted'], 'check-finds-stale' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === ['arty', 'mounted'], 'check-finds-stale :: ' . json_encode($stale));
         self::assertTrue(file_get_contents("$this->root/arty/index.html") === $this->page && !is_dir("$this->tmp/play/arty") && !is_dir("$this->tmp/play/mounted"), 'check-writes-nothing');
     }
 
@@ -181,7 +181,7 @@ final class SiteGamePagesTest extends TestCase
         site_pages_sync($this->root, $this->site, true);
         self::assertTrue(file_get_contents("$this->tmp/play/arty/index.html") === $wrap, 'write-idempotent');
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === [], 'check-clean-after-write' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === [], 'check-clean-after-write :: ' . json_encode($stale));
     }
 
     /** changing play.js re-versions its tag on every wrapper page, and only that */
@@ -192,7 +192,7 @@ final class SiteGamePagesTest extends TestCase
         $jsBefore = $this->vOf('play.js');
         file_put_contents("$this->tmp/play/play.js", "(function () { /* edited */ })();\n");
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === ['arty'], 'check-sees-changed-shared-script' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === ['arty'], 'check-sees-changed-shared-script :: ' . json_encode($stale));
         site_pages_sync($this->root, $this->site, true);
         $after = (string) file_get_contents("$this->tmp/play/arty/index.html");
         self::assertTrue($this->vOf('play.js') !== $jsBefore
@@ -200,10 +200,10 @@ final class SiteGamePagesTest extends TestCase
             && str_replace('play.js?v=' . $this->vOf('play.js'), 'play.js?v=' . $jsBefore, $after) === $wrap, 'rewrite-moves-only-the-script-version');
         file_put_contents("$this->tmp/play/play.css", ".play-nav{color:red}\n");
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === ['arty'], 'check-sees-changed-shared-stylesheet' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === ['arty'], 'check-sees-changed-shared-stylesheet :: ' . json_encode($stale));
         site_pages_sync($this->root, $this->site, true);
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === [], 'clean-after-shared-rewrite' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === [], 'clean-after-shared-rewrite :: ' . json_encode($stale));
     }
 
     /** a shared file that cannot be read stops the run: a note, a failure flag, nothing written */
@@ -215,7 +215,7 @@ final class SiteGamePagesTest extends TestCase
         unlink("$this->tmp/play/play.js");
         [$stale, $notes, $broken] = site_pages_sync($this->root, $this->site, true);
         self::assertTrue($stale === [] && $broken === true && in_array('play/play.js is not readable, but the wrapper pages load it', $notes, true)
-            && file_get_contents("$this->tmp/play/arty/index.html") === $wrapNow, 'unreadable-shared-file-fails' . ' :: ' . json_encode([$stale, $notes, $broken]));
+            && file_get_contents("$this->tmp/play/arty/index.html") === $wrapNow, 'unreadable-shared-file-fails :: ' . json_encode([$stale, $notes, $broken]));
         file_put_contents("$this->tmp/play/play.js", $keep);
     }
 
@@ -225,7 +225,7 @@ final class SiteGamePagesTest extends TestCase
         unlink("$this->root/arty/dist/install.js");
         [$stale, $notes, $broken] = site_pages_sync($this->root, $this->site, false);
         self::assertTrue($broken === true
-            && in_array('games/arty/dist/install.js is not readable, but play/arty/ loads it; build the game', $notes, true), 'unbuilt-game-fails' . ' :: ' . json_encode([$notes, $broken]));
+            && in_array('games/arty/dist/install.js is not readable, but play/arty/ loads it; build the game', $notes, true), 'unbuilt-game-fails :: ' . json_encode([$notes, $broken]));
     }
 
     /** a page game without its built entry has no version to share: a note and a failure */
@@ -234,7 +234,7 @@ final class SiteGamePagesTest extends TestCase
         unlink("$this->root/arty/dist/main.js");
         [, $notes, $broken] = site_pages_sync($this->root, $this->site, false);
         self::assertTrue($broken === true
-            && in_array('games/arty/dist/main.js is not readable, but play/arty/ shares its version; build the game', $notes, true), 'unbuilt-entry-fails' . ' :: ' . json_encode([$notes, $broken]));
+            && in_array('games/arty/dist/main.js is not readable, but play/arty/ shares its version; build the game', $notes, true), 'unbuilt-entry-fails :: ' . json_encode([$notes, $broken]));
     }
 
     /** a mounted game without its built entry has no version to share either: a note and a failure */
@@ -243,7 +243,7 @@ final class SiteGamePagesTest extends TestCase
         unlink("$this->root/mounted/dist/main.js");
         [, $notes, $broken] = site_pages_sync($this->root, $this->site, false);
         self::assertTrue($broken === true
-            && in_array('games/mounted/dist/main.js is not readable, but play/mounted/ shares its version; build the game', $notes, true), 'unbuilt-mounted-entry-fails' . ' :: ' . json_encode([$notes, $broken]));
+            && in_array('games/mounted/dist/main.js is not readable, but play/mounted/ shares its version; build the game', $notes, true), 'unbuilt-mounted-entry-fails :: ' . json_encode([$notes, $broken]));
     }
 
     /** a new release (a rebuilt dist/main.js) is a new og:url, so the page goes stale; a mounted game's page is versioned too */
@@ -266,7 +266,7 @@ final class SiteGamePagesTest extends TestCase
         site_pages_sync($this->root, $this->site, true);
         file_put_contents("$this->root/arty/metadata.yaml", "title: Arty 2\ndescription: New.\nplay: index.html\n");
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === ['arty'], 'check-sees-metadata-change' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === ['arty'], 'check-sees-metadata-change :: ' . json_encode($stale));
     }
 
     /** the wrapper takes the game's colours and links its manifest and icon */
@@ -277,7 +277,7 @@ final class SiteGamePagesTest extends TestCase
         file_put_contents("$this->root/arty/metadata.yaml", "title: Arty & Co\ndescription: Lob shells.\nshort_name: Arty\ntheme_color: \"#112233\"\nbackground_color: \"#445566\"\naccent_color: \"#aabbcc\"\nplay: index.html\nimage: og.png\n");
         site_pages_sync($this->root, $this->site, true);
         [$stale] = site_pages_sync($this->root, $this->site, false);
-        self::assertTrue($stale === [], 'colours-clean-after-write' . ' :: ' . json_encode($stale));
+        self::assertTrue($stale === [], 'colours-clean-after-write :: ' . json_encode($stale));
         self::assertTrue(str_contains((string) file_get_contents("$this->tmp/play/arty/index.html"),
             '--game-bg: #445566; --game-theme: #112233; --game-accent: #aabbcc;'), 'wrapper-game-colours');
         self::assertTrue(str_contains($wrap, '<meta name="theme-color"')
@@ -312,6 +312,6 @@ final class SiteGamePagesTest extends TestCase
     public function testRepoGamesInSync(): void
     {
         [$stale, $notes, $broken] = site_pages_sync(__DIR__ . '/../../games', SITE_PAGES_SITE, false);
-        self::assertTrue($stale === [], 'repo-games-in-sync' . ' :: ' . 'run: php tools/site-game-pages.php  (stale: ' . implode(', ', $stale) . ')');
+        self::assertTrue($stale === [], 'repo-games-in-sync :: ' . 'run: php tools/site-game-pages.php  (stale: ' . implode(', ', $stale) . ')');
     }
 }

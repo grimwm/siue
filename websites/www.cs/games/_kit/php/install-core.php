@@ -4,6 +4,7 @@
 // and sw.js. Each game's tools/install-files.php passes its config to
 // install_run(). Needs only PHP.
 declare(strict_types=1);
+require_once __DIR__ . '/yaml.php';
 
 const INSTALL_BEGIN = '<!-- app-tags:begin (tools/install-files.php writes this block) -->';
 const INSTALL_END = '<!-- app-tags:end -->';
@@ -36,54 +37,6 @@ function install_esc(string $s): string
 }
 
 /**
- * Parses metadata.yaml's YAML subset: top-level `key: value` lines, `#`
- * comments, quoted scalars, and `key: >` folded blocks. Values are strings.
- *
- * @return array{0: array<string, string>, 1: ?string} [data, error]
- */
-function install_parse_yaml(string $text): array
-{
-    $data = [];
-    $lines = preg_split('/\r\n|\r|\n/', $text);
-    $count = count($lines);
-    for ($i = 0; $i < $count; $i++) {
-        $line = $lines[$i];
-        $trimmed = trim($line);
-        if ($trimmed === '' || $trimmed[0] === '#') {
-            continue;
-        }
-        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$/', rtrim($line), $m)) {
-            return [[], 'line ' . ($i + 1) . ': expected `key: value` starting at column 1'];
-        }
-        $key = $m[1];
-        $raw = trim($m[2] ?? '');
-        if ($raw === '>' || $raw === '>-') {
-            $parts = [];
-            while ($i + 1 < $count && ($lines[$i + 1] === '' || preg_match('/^\s/', $lines[$i + 1]))) {
-                $i++;
-                if (trim($lines[$i]) !== '') {
-                    $parts[] = trim($lines[$i]);
-                }
-            }
-            $data[$key] = implode(' ', $parts);
-            continue;
-        }
-        $quote = $raw[0] ?? '';
-        if ($quote === '"' || $quote === "'") {
-            $end = strpos($raw, $quote, 1);
-            if ($end === false) {
-                return [[], 'line ' . ($i + 1) . ": `$key` has an unclosed $quote"];
-            }
-            $data[$key] = substr($raw, 1, $end - 1);
-            continue;
-        }
-        $cut = strpos($raw, ' #');
-        $data[$key] = $cut === false ? $raw : rtrim(substr($raw, 0, $cut));
-    }
-    return [$data, null];
-}
-
-/**
  * The fields the install files use, from metadata.yaml.
  * @return array{0: ?array<string, string>, 1: ?string} [card, error]
  */
@@ -93,7 +46,7 @@ function install_card(string $dir, string $kind): array
     if (!is_string($text)) {
         return [null, 'metadata.yaml is not readable'];
     }
-    [$meta, $err] = install_parse_yaml($text);
+    [$meta, $err] = kit_parse_yaml($text);
     if ($err !== null) {
         return [null, "metadata.yaml: $err"];
     }

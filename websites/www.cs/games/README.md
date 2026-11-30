@@ -41,6 +41,9 @@ games/
 Every `games/<id>/metadata.yaml` becomes a card on the Games page. The page
 asks `games.php` (root), which reads them through `games/hub.php`, so a new
 game folder with a valid `metadata.yaml` shows up on its own; no page edit.
+The reader is the kit's (`_kit/php/yaml.php`); the kit is not on the host, so
+the hub loads `games/hub-yaml.php`, a copy of that file that `GamesHubTest`
+keeps the same (`cp games/_kit/php/yaml.php games/hub-yaml.php` after an edit).
 
 ```yaml
 # games/<id>/metadata.yaml

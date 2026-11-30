@@ -156,7 +156,7 @@ Game speed: the FF button at the battlefield's top right, just under the status 
 | `src/tutorial.ts` | The coach (see Tutorial): which step is on, moving on when the player did it, Next and Skip, remembering a finished lesson, and the coach marks' props. `createTutorial(deps)` |
 | `src/coach.ts` | The tutorial's lesson as data (`COACH_STEPS`: target, text, keys, phase, completion test), how a lesson starts and moves on, and the bubble's geometry (`placeBubble`, `spotlight`). Pure |
 | `src/theme.ts` | The colour themes (see Settings): the five names, Custom's derived palette, and the saved choice (`tankity-theme`, an unknown word reads as Orange) set on `<html data-theme>` |
-| `src/standings.ts` | This match's scoreboards: the room's match-end rule (`matchOutcome`; the winner's bonus arrives in the snapshot as `winBonus`), room and solo rows (`roomBoard`, `soloBoard`), the filed line of an online score and the saved line of a local one (`localLine`), and `roomLocalSaver`, which saves a one-human room's score on this browser's board once per match |
+| `src/standings.ts` | This match's scoreboards: the room's match-end rule (`matchOutcome`; the winner's bonus arrives in the snapshot as `winBonus`), room and solo rows (`roomBoard`, `soloBoard`), the filed line of an online score and the saved line of a local one (`localLine`) |
 | `src/ui/standings.tsx` | The scoreboard table, at the top of the shop and on the end cards |
 | `src/scores.ts` | The scores overlay's data: the online board for a difficulty from `scores.php` (the latest load wins; the player's own rows marked), this browser's board for it, `saveLocal` for a finished run (the run just saved is marked), and a redraw when another tab saves. At load it moves the older `tankity-local` rows onto this browser's board. `createScores(deps)` |
 | `src/local-board.ts` | This browser's board, pure on the kit's storage port: the best 20 runs per difficulty under `tankity-scores-local` (`{v: 1, boards}`), ties to the older run, a run saved once by its `ref`, a damaged value read as empty and blocked storage kept nothing and said so, and the move of the `tankity-local` rows an older page saved |
@@ -632,8 +632,9 @@ node tools/balance-report.ts     # each gun's expected damage, $ per shot and da
 Everything Tankity keeps is in one directory, picked in this order:
 
 1. `data_dir` from `.config.yaml` or `TANKITY_DATA_DIR` (the environment wins):
-   used exactly as given, created 0700 when missing, and a 503 ("store
-   unavailable", logged) when PHP cannot write it; never a silent fallback.
+   used exactly as given, created 0700 when missing, given the same deny
+   `.htaccess` as `data/` (it may be a folder under the web root), and a 503
+   ("store unavailable", logged) when PHP cannot write it; never a silent fallback.
    Tests point it at a temporary directory;
 2. `games/tankity/data/` when PHP can write there; PHP then writes
    `data/.htaccess` (`Require all denied`) itself, and the local nginx denies
@@ -879,9 +880,8 @@ match ends, on the room's difficulty (the host's), with `rooms.php` computing
 the score; a browser never sends one. A match counts as two-human by the
 number of humans seated when it began (`startHumans`), so a match one player
 forfeits still files its winner. A room its host starts alone never becomes a
-server match: it plays in the browser as solo and saves locally. A server match
-that began with one human files nothing online: the snapshot marks that
-player's `you.filedLocal` and the client saves the score locally. Each board keeps the best 100 runs. One person
+server match: it plays in the browser as solo and saves locally, and the
+server files nothing for a match fewer than two humans began (`room_file_seat`). Each board keeps the best 100 runs. One person
 with two browsers can seat two humans and file online; the score is still the
 server's own computation of a real match.
 
@@ -892,11 +892,11 @@ browser"}`, before reading the body or touching the database, so a page cached
 from before the change saves its run locally (a failed filing keeps the run in
 `tankity-local`, which the current page moves onto its board at load).
 
-**This browser's board** (`src/local-board.ts`) holds solo matches and room
-matches only one human played, in `localStorage` under `tankity-scores-local`
+**This browser's board** (`src/local-board.ts`) holds solo matches, a room its
+host started alone among them, in `localStorage` under `tankity-scores-local`
 (`{v: 1, boards: {easy, normal, hard}}`): the best 20 per difficulty, ties to
 the older run, each run saved once by its `ref` (`solo:<seed>:<at>`,
-`room:<code>:<matchId>`, or `legacy:…` for a moved `tankity-local` row). A
+`legacy:…` for a moved `tankity-local` row, or `room:<code>:<matchId>` on a row of kind `room`, which the board reads and no page writes). A
 damaged value reads as empty boards; blocked storage keeps nothing and the card
 says so. Two tabs saving in the same millisecond can lose a row. The end card
 says where the run went: "Saved on this browser's board · #3 on Normal",
@@ -1581,7 +1581,7 @@ php tools/install-files.php                # after a rebuild: ?v= cache-busters 
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `node ../_kit/build/build.mjs tankity --check` | `dist/` is exactly what `src/` bundles to, `src/` type-checks, and every `protocol/*.json` fits its type in `protocol.ts` (run `npm ci` in `games/` first) |
 | `node --test` over `test/*.test.ts` | Every Node test below, run with every other game's by `../units.sh` (in `make test`), which fails on a folder with none (the UI test bundles `src/ui/*.tsx` once with esbuild, Preact left external) |
-| `test/standings.test.ts`                      | `src/standings.ts`: the match-end rule against the `match-end` vectors, room and solo rows, the winner's bonus line, the filed and saved lines (online, local, a one-human room's), and what Q does on each end card |
+| `test/standings.test.ts`                      | `src/standings.ts`: the match-end rule against the `match-end` vectors, room and solo rows, the winner's bonus line, the filed and saved lines (online, local), and what Q does on each end card |
 | `test/standings-ui.test.ts`                   | The scoreboard table (`src/ui/standings.tsx`): a room's rows, you, the crown, the lost-out marks, and a solo run's rounds with the total |
 | `test/scores-ui.test.ts`                      | The scores overlay (`src/ui/scores.tsx`): both lists, the player's own runs marked, the empty and blocked-storage lines, the switcher, and the data in `src/scores.ts`: the online list latest-load-wins, this browser's rows, a redraw when another tab saves |
 | `test/local-board.test.ts` | `src/local-board.ts`: the best 20 per difficulty, order and ties, place or null, a ref saved once, a damaged value read as empty, blocked storage kept nothing, and the move of `tankity-local` rows (difficulty-less rows to Normal, the old key removed only after the write, unparseable left alone, a second run a no-op) |
@@ -1662,8 +1662,8 @@ php tools/install-files.php                # after a rebuild: ?v= cache-busters 
 | `phpunit --testsuite tankity` (host PHP)       | `ConfigTest` (`.config.yaml` precedence), `DataDirTest`, `DbTest`, `RoomStoreTest` and `HousekeepTest` (storage: the directory and its checks, the database and its journal, the v4 to v5 upgrade that leaves only room rows, rooms as rows, cleanup on a fake clock), `GameJsonTest` (the YAML parser, the `game.yaml` schema including effects, `--check` staleness) and `RoomsSimTest` (server sim units: pierce, a harmless burst, the rack and a row's defaults, bomblets landing in time order, a drone never hurt by its own Funky, point blank no strategy costing itself more than its Shell would, spawns, spacing, replay stamping; drone bracketing and strategies; one unit left standing ends a round, the one-turn-per-poll drone pacing and the event buffer; `room_snapshot` shapes against `protocol/`; the Roller; napalm: a timed-out human's stand-in firing it into a valley, its burn inside its volley with each tick's hits at their tick and the pace covering the last, no fire state left in the room, the ground untouched) |
 | `RoomMatchEndTest` (host PHP) | The match-end rule: one human plays like solo, the last human standing wins twice the round bonus, a leave is a forfeit, two out at once, the watch cap |
 | `RoomStandingsTest` (host PHP) | Each human's rounds won, kills, round gain and out round, in the snapshot with the winner's bonus |
-| `RoomFilingTest` (host PHP) | A match two or more humans started files each human once on its Difficulty's board, the winner before the eliminated, a leaver not at all but the winner of a forfeit still; a match one human started files nothing and marks `filedLocal`; a failed filing logged and read as not filed |
-| `RoomSchemaTest` (host PHP) | Schema step 8: the `phase`, `acted` and `turn_secs` columns, backfilled from live rows and written by every save, `closed` and `pow_used`, and `room_acted` reading the older key |
+| `RoomFilingTest` (host PHP) | A match two or more humans started files each human once on its Difficulty's board, the winner before the eliminated, a leaver not at all but the winner of a forfeit still; a match one human started files nothing; a failed filing logged and read as not filed |
+| `RoomSchemaTest` (host PHP) | Schema step 8: the `phase`, `acted` and `turn_secs` columns, backfilled from live rows and written by every save, and `pow_used`, and `room_acted` reading the older key; step 9: `closed` is gone |
 | `RoomLimitsTest` (host PHP) | The room limits through `rooms.php`: no server-wide count (eighty lobbies from twenty addresses, ping counting them), four lobbies and four matches per address, the setting, an expired lobby giving its place back, Play Again counting against its host's lobbies, the disk guard (a create refused at the limit with a 503, uncharged and with its puzzle unspent, then accepted once space returns; join, Start, a turn and Play Again still working past it with no room closed; freed pages not counting; expired lobbies swept before a refusal and live ones never closed), an IPv6 /64 sharing one limit and a body past the cap refused with a 413 |
 | `RoomExposureTest` (host PHP) | What a request without a seat learns or costs: `state` and every seated act answer a stranger (no token, a made-up one, with or without an Origin) the same 404 as a code nobody holds, before the write lock; a state poll's token read from `X-Seat-Token`, never the URL; a host setting that changes nothing, and any setting once the match has begun, never stamping `acted`; a Start or Play Again whose save fails changing nothing and charging nothing; a create or join with bad initials, hills or a malformed code refused uncharged |
 | `RoomLocalStartTest` (host PHP) | Start with the host alone: `local` with the room's Difficulty, speed and Walls, the lobby closed, open seats no bar; without `proto: 2` a 426 with the reload line and the lobby kept; origin, CSRF, seat token and host-only before anything closes; two humans from one address start a match; two humans without `proto` start as before |

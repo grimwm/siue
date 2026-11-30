@@ -109,7 +109,7 @@ final class GamesDeploySetTest extends TestCase
     public function testListRuns(): void
     {
         [$code, $out] = self::deploy();
-        self::assertTrue($code === 0, 'list-runs' . ' :: ' . implode(' | ', array_slice($out, -3)));
+        self::assertTrue($code === 0, 'list-runs :: ' . implode(' | ', array_slice($out, -3)));
     }
 
     /** the bundle, its page pieces and server */
@@ -168,15 +168,15 @@ final class GamesDeploySetTest extends TestCase
         $out = self::deploy()[1];
         $tracked = self::tracked();
         $kept = array_values(array_filter($tracked, fn(string $f): bool => self::neverShips($f)));
-        self::assertTrue(count($kept) > 80, 'the rule matches the authoring files' . ' :: ' . (string) count($kept));
+        self::assertTrue(count($kept) > 80, 'the rule matches the authoring files :: ' . (string) count($kept));
         foreach (['games/tankity/src/sim.ts', 'games/tankity/test/smoke.test.ts', 'games/tankity/protocol/sim-vectors.json', 'games/tankity/dist/fx-editor.js',
             'games/tankity/dist/pow-bench.js', 'games/crete/dist/tiles-test.js', 'games/cylon/src/state.ts', 'games/crete/src/puzzle/step.ts', 'games/tankity/game.yaml', 'games/_kit/ports.ts', 'games/tankity/tools/game-json.php'] as $f) {
             self::assertTrue(in_array($f, $kept, true), "the rule covers $f");
         }
         $shipped = array_values(array_filter($kept, fn(string $f): bool => isset($set[$f])));
-        self::assertTrue($shipped === [], 'keeps back every authoring file' . ' :: ' . implode(', ', $shipped));
+        self::assertTrue($shipped === [], 'keeps back every authoring file :: ' . implode(', ', $shipped));
         $leaks = array_values(array_filter($out, fn(string $f): bool => self::neverShips($f)));
-        self::assertTrue($leaks === [], 'ships no authoring or test files' . ' :: ' . implode(', ', $leaks));
+        self::assertTrue($leaks === [], 'ships no authoring or test files :: ' . implode(', ', $leaks));
     }
 
     /** every built bundle and its map ships, except the dev-only ones: the effects editor's, the puzzle bench's and test pages' */
@@ -186,7 +186,7 @@ final class GamesDeploySetTest extends TestCase
         $tracked = self::tracked();
         $built = array_values(array_filter($tracked, fn(string $f): bool => (bool) preg_match('~^games/(crete|tankity|cylon)/dist/~', $f) && !str_contains($f, '/fx-editor.') && !str_contains($f, '/pow-bench.') && !preg_match('~-test\.[a-z.]+$~', $f)));
         $missing = array_values(array_filter($built, fn(string $f): bool => !isset($set[$f])));
-        self::assertTrue(count($built) >= 8 && $missing === [], 'ships every built file' . ' :: ' . implode(', ', $missing));
+        self::assertTrue(count($built) >= 8 && $missing === [], 'ships every built file :: ' . implode(', ', $missing));
     }
 
     /** node_modules, the kit, the build setup and the server data never ship */
@@ -194,12 +194,12 @@ final class GamesDeploySetTest extends TestCase
     {
         $out = self::deploy()[1];
         self::assertTrue(array_filter($out, fn(string $f): bool => str_contains($f, 'node_modules')) === [], 'node_modules never ships');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/_kit/')), 'kit-php-stays-home' . ' :: ' . '');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/_kit/')), 'kit-php-stays-home');
         // Server data belongs to the server: nothing under games/tankity/data/,
         // games/cylon/data/scores.json or admin/data/ ships.
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/tankity/data/')), 'tankity-data-stays-home' . ' :: ' . '');
-        self::assertTrue(!in_array('games/cylon/data/scores.json', $out, true), 'cylon-scores-stay-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'admin/data/')), 'admin-data-stays-home' . ' :: ' . '');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/tankity/data/')), 'tankity-data-stays-home');
+        self::assertTrue(!in_array('games/cylon/data/scores.json', $out, true), 'cylon-scores-stay-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'admin/data/')), 'admin-data-stays-home');
     }
 
     /** the probe files are kept home */
@@ -208,19 +208,19 @@ final class GamesDeploySetTest extends TestCase
         $out = self::deploy()[1];
         foreach (['crete', 'tankity', 'cylon'] as $game) {
             foreach (["games/$game/tools/zz-probe.php", "games/$game/test/zz-probe.txt", "games/$game/protocol/zz-probe.txt", "games/$game/src/zz-probe.txt"] as $f) {
-                self::assertTrue(!in_array($f, $out, true), "never-ships-$f" . ' :: ' . '');
+                self::assertTrue(!in_array($f, $out, true), "never-ships-$f");
             }
         }
-        self::assertTrue(!in_array('games/tankity/data/zz-probe.sqlite', $out, true), 'never-ships-games/tankity/data/zz-probe.sqlite' . ' :: ' . '');
+        self::assertTrue(!in_array('games/tankity/data/zz-probe.sqlite', $out, true), 'never-ships-games/tankity/data/zz-probe.sqlite');
     }
 
     /** the SIUE hub's files and the site's own pages never ship with the games */
     public function testSiteFilesDoNotShip(): void
     {
         $out = self::deploy()[1];
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'play/')), 'play-wrappers-stay-home' . ' :: ' . '');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'play/')), 'play-wrappers-stay-home');
         foreach (['index.html', 'games.php', 'hub.php', 'games/hub.php', 'main.js', 'admin/README.md', 'admin/stats.php', 'admin/index.php'] as $f) {
-            self::assertTrue(!in_array($f, $out, true), "never-ships-$f" . ' :: ' . '');
+            self::assertTrue(!in_array($f, $out, true), "never-ships-$f");
         }
     }
 
@@ -228,9 +228,9 @@ final class GamesDeploySetTest extends TestCase
     public function testBankDoesNotShip(): void
     {
         $out = self::deploy()[1];
-        self::assertTrue(!in_array('games/crete/endless-bank.php', $out, true), 'bank-endpoint-stays-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/bank/')), 'bank-library-stays-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/server/')), 'bank-server-stays-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/data/')), 'bank-data-stays-home' . ' :: ' . '');
+        self::assertTrue(!in_array('games/crete/endless-bank.php', $out, true), 'bank-endpoint-stays-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/bank/')), 'bank-library-stays-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/server/')), 'bank-server-stays-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/crete/data/')), 'bank-data-stays-home');
     }
 }

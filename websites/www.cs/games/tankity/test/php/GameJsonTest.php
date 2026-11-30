@@ -225,7 +225,7 @@ YAML;
     public function testParserGoodInput(): void
     {
         self::assertTrue(self::parse("a: 1\nb: -2\nc: 1.5\nd: true\ne: false\nf: null\ng: ~\nh:\ni: hello world\nj: 1e3\nk: 007\n")
-            === ['a' => 1, 'b' => -2, 'c' => 1.5, 'd' => true, 'e' => false, 'f' => null, 'g' => null, 'h' => null, 'i' => 'hello world', 'j' => 1000.0, 'k' => '007'], 'scalars' . ' :: ' . json_encode(self::parse("a: 1\nj: 1e3\nk: 007\n")));
+            === ['a' => 1, 'b' => -2, 'c' => 1.5, 'd' => true, 'e' => false, 'f' => null, 'g' => null, 'h' => null, 'i' => 'hello world', 'j' => 1000.0, 'k' => '007'], 'scalars :: ' . json_encode(self::parse("a: 1\nj: 1e3\nk: 007\n")));
         self::assertTrue(self::parse("a: \"x: y # z\"\nb: 'it''s'\nc: \"tab\\there\\u0041\"\nd: \"5\"\n")
             === ['a' => 'x: y # z', 'b' => "it's", 'c' => "tab\thereA", 'd' => '5'], 'quoted');
         self::assertTrue(self::parse("a: Don't stop\nb: it's a 'thing'\n") === ['a' => "Don't stop", 'b' => "it's a 'thing'"], 'apostrophe-in-plain');
@@ -248,7 +248,7 @@ YAML;
         $lm = [];
         tankity_yaml_parse("a:\n  b: 1\n  rows:\n    - x: 1\n      y: 2\n    - x: 3\n", $lm);
         self::assertTrue(($lm['a'] ?? 0) === 1 && ($lm['a.b'] ?? 0) === 2 && ($lm['a.rows[0]'] ?? 0) === 4
-            && ($lm['a.rows[0].y'] ?? 0) === 5 && ($lm['a.rows[1].x'] ?? 0) === 6, 'line-map' . ' :: ' . json_encode($lm));
+            && ($lm['a.rows[0].y'] ?? 0) === 5 && ($lm['a.rows[1].x'] ?? 0) === 6, 'line-map :: ' . json_encode($lm));
     }
 
     /** each parse error names its line */
@@ -278,7 +278,7 @@ YAML;
         ];
         foreach ($bad as $name => [$yaml, $want]) {
             $e = self::errOf(fn() => self::parse($yaml));
-            self::assertTrue($e !== null && str_contains($e, $want), "bad-$name" . ' :: ' . (string) $e);
+            self::assertTrue($e !== null && str_contains($e, $want), "bad-$name :: " . (string) $e);
         }
     }
 
@@ -290,7 +290,7 @@ YAML;
         $e = self::errOf(function () use ($good, &$out) {
             $out = json_decode($this->render($good), true);
         });
-        self::assertTrue($e === null && is_array($out), 'good-renders' . ' :: ' . (string) $e);
+        self::assertTrue($e === null && is_array($out), 'good-renders :: ' . (string) $e);
         self::assertTrue(isset($out['arsenal']['ammo'][1]['pellets'], $out['keys']['aim']['barrelLeft'], $out['audio']['music'][0]['title'])
             && $out['audio']['sfx']['boom'] === ['file' => 'audio/sfx/boom.mp3', 'volume' => 0.5]
             && !isset($out['audio']['sfx']['click']), 'good-shape');
@@ -305,29 +305,29 @@ YAML;
             . ''), true);
         self::assertTrue(($roller['arsenal']['ammo'][1]['effect'] ?? '') === 'roller'
             && ($roller['arsenal']['ammo'][1]['friction'] ?? null) === 0.5 && ($roller['arsenal']['ammo'][1]['rollTime'] ?? null) === 6
-            && !isset($roller['arsenal']['ammo'][1]['pellets']), 'roller-effect-validates' . ' :: ' . json_encode($roller['arsenal']['ammo'][1] ?? null));
+            && !isset($roller['arsenal']['ammo'][1]['pellets']), 'roller-effect-validates :: ' . json_encode($roller['arsenal']['ammo'][1] ?? null));
         $zero = $this->rowOf(self::mut("      dmg: 34\n", "      dmg: 0\n"), 0);
-        self::assertTrue(($zero['dmg'] ?? null) === 0, 'dmg-zero-is-harmless-and-valid' . ' :: ' . json_encode($zero));
+        self::assertTrue(($zero['dmg'] ?? null) === 0, 'dmg-zero-is-harmless-and-valid :: ' . json_encode($zero));
         $hop = $this->row1(self::asEffect("      effect: hop\n      hops: 3\n      hopKeep: 0.55\n      subDmg: 34\n      subRadius: 22\n"));
         self::assertTrue(($hop['effect'] ?? '') === 'hop' && $hop['hops'] === 3 && $hop['hopKeep'] === 0.55
-            && $hop['subDmg'] === 34 && $hop['subRadius'] === 22 && !isset($hop['pellets']), 'hop-effect-validates' . ' :: ' . json_encode($hop));
+            && $hop['subDmg'] === 34 && $hop['subRadius'] === 22 && !isset($hop['pellets']), 'hop-effect-validates :: ' . json_encode($hop));
         $scatter = $this->row1(self::asEffect("      effect: scatter\n      split: 8\n      fan: 2.4\n      kick: 150\n      subDmg: 24\n      subRadius: 18\n"));
         self::assertTrue(($scatter['effect'] ?? '') === 'scatter' && $scatter['split'] === 8 && $scatter['fan'] === 2.4
-            && $scatter['kick'] === 150 && $scatter['subDmg'] === 24 && $scatter['subRadius'] === 18, 'scatter-effect-validates' . ' :: ' . json_encode($scatter));
+            && $scatter['kick'] === 150 && $scatter['subDmg'] === 24 && $scatter['subRadius'] === 18, 'scatter-effect-validates :: ' . json_encode($scatter));
         foreach (['split', 'fan', 'kick', 'subDmg', 'subRadius'] as $k) {
             $yaml = preg_replace("/      $k: [0-9.]+\n/", '', self::asEffect("      effect: scatter\n      split: 8\n      fan: 2.4\n      kick: 150\n      subDmg: 24\n      subRadius: 18\n"));
             $e = (string) self::errOf(fn() => $this->render($yaml));
-            self::assertTrue(str_contains($e, "arsenal.ammo[1].$k: is required when effect is scatter"), "scatter-needs-$k" . ' :: ' . $e);
+            self::assertTrue(str_contains($e, "arsenal.ammo[1].$k: is required when effect is scatter"), "scatter-needs-$k :: " . $e);
         }
         $beam = $this->row1(self::asEffect("      effect: beam\n      range: 520\n"));
-        self::assertTrue(($beam['effect'] ?? '') === 'beam' && ($beam['range'] ?? null) === 520 && !isset($beam['pellets']), 'beam-effect-validates' . ' :: ' . json_encode($beam));
+        self::assertTrue(($beam['effect'] ?? '') === 'beam' && ($beam['range'] ?? null) === 520 && !isset($beam['pellets']), 'beam-effect-validates :: ' . json_encode($beam));
         $dip = $this->row1(self::asEffect("      effect: beam\n      range: 520\n      aimMin: -20\n"));
-        self::assertTrue(($dip['aimMin'] ?? null) === -20, 'beam-aimmin-validates' . ' :: ' . json_encode($dip));
+        self::assertTrue(($dip['aimMin'] ?? null) === -20, 'beam-aimmin-validates :: ' . json_encode($dip));
         $plasma = $this->row1(self::asEffect("      effect: plasma\n"));
-        self::assertTrue(($plasma['effect'] ?? '') === 'plasma' && !isset($plasma['error']), 'plasma-takes-no-extra-fields' . ' :: ' . json_encode($plasma));
+        self::assertTrue(($plasma['effect'] ?? '') === 'plasma' && !isset($plasma['error']), 'plasma-takes-no-extra-fields :: ' . json_encode($plasma));
         $tracer = $this->row1(self::tracerOf());
         self::assertTrue(($tracer['effect'] ?? '') === 'tracer' && ($tracer['dmg'] ?? null) === 0 && ($tracer['radius'] ?? null) === 0
-            && ($tracer['gfx']['mark'] ?? '') === 'line' && ($tracer['gfx']['painter'] ?? '') === 'dash', 'tracer-validates-harmless-with-radius-0' . ' :: ' . json_encode($tracer));
+            && ($tracer['gfx']['mark'] ?? '') === 'line' && ($tracer['gfx']['painter'] ?? '') === 'dash', 'tracer-validates-harmless-with-radius-0 :: ' . json_encode($tracer));
         self::assertTrue(($this->row1(self::tracerOf(', mark: smoke'))['gfx']['mark'] ?? '') === 'smoke', 'smoke-mark-validates');
     }
 
@@ -336,17 +336,17 @@ YAML;
     {
         // The earth guns: each effect's own fields, each refused elsewhere.
         $dirt = $this->row1(self::asEffect("      effect: dirt\n"));
-        self::assertTrue(($dirt['effect'] ?? '') === 'dirt' && !isset($dirt['error']), 'dirt-takes-no-extra-fields' . ' :: ' . json_encode($dirt));
+        self::assertTrue(($dirt['effect'] ?? '') === 'dirt' && !isset($dirt['error']), 'dirt-takes-no-extra-fields :: ' . json_encode($dirt));
         $pour = $this->row1(self::asEffect("      effect: pour\n      volume: 4000\n      poolMin: 20\n"));
-        self::assertTrue(($pour['volume'] ?? null) === 4000 && ($pour['poolMin'] ?? null) === 20, 'pour-validates' . ' :: ' . json_encode($pour));
+        self::assertTrue(($pour['volume'] ?? null) === 4000 && ($pour['poolMin'] ?? null) === 20, 'pour-validates :: ' . json_encode($pour));
         $dig = $this->row1(self::asEffect("      effect: dig\n      digLen: 110\n      digR: 11\n      warheads: 0\n"));
-        self::assertTrue(($dig['digLen'] ?? null) === 110 && $dig['digR'] === 11 && $dig['warheads'] === 0 && !isset($dig['subDmg']), 'dig-validates' . ' :: ' . json_encode($dig));
+        self::assertTrue(($dig['digLen'] ?? null) === 110 && $dig['digR'] === 11 && $dig['warheads'] === 0 && !isset($dig['subDmg']), 'dig-validates :: ' . json_encode($dig));
         $hog = $this->row1(self::asEffect("      effect: dig\n      digLen: 120\n      digR: 9\n      warheads: 3\n      subDmg: 34\n      subRadius: 22\n"));
-        self::assertTrue(($hog['warheads'] ?? null) === 3 && $hog['subDmg'] === 34 && $hog['subRadius'] === 22, 'dig-with-warheads-validates' . ' :: ' . json_encode($hog));
+        self::assertTrue(($hog['warheads'] ?? null) === 3 && $hog['subDmg'] === 34 && $hog['subRadius'] === 22, 'dig-with-warheads-validates :: ' . json_encode($hog));
         $riot = $this->row1(self::asEffect("      effect: riot\n      fan: 1.2\n"));
-        self::assertTrue(($riot['fan'] ?? null) === 1.2, 'riot-validates' . ' :: ' . json_encode($riot));
+        self::assertTrue(($riot['fan'] ?? null) === 1.2, 'riot-validates :: ' . json_encode($riot));
         $slump = $this->row1(self::asEffect("      effect: slump\n      slope: 1.0\n      passes: 24\n"));
-        self::assertTrue(($slump['slope'] ?? null) === 1.0 && $slump['passes'] === 24, 'slump-validates' . ' :: ' . json_encode($slump));
+        self::assertTrue(($slump['slope'] ?? null) === 1.0 && $slump['passes'] === 24, 'slump-validates :: ' . json_encode($slump));
     }
 
     /** napalm validates and the flame painters are accepted */
@@ -355,7 +355,7 @@ YAML;
         // The fire guns: a pool of burning liquid, its own fields refused elsewhere.
         $napalm = $this->row1(self::napalmOf());
         self::assertTrue(($napalm['volume'] ?? null) === 2200 && ($napalm['poolMin'] ?? null) === 20 && $napalm['burn'] === 3.0 && $napalm['tick'] === 0.5 && $napalm['flame'] === 18
-            && !isset($napalm['error']), 'napalm-validates' . ' :: ' . json_encode($napalm));
+            && !isset($napalm['error']), 'napalm-validates :: ' . json_encode($napalm));
         foreach (['drill', 'clod', 'flame'] as $painter) {
             self::assertTrue((json_decode($this->render(self::mut('painter: spark', "painter: $painter")), true)['arsenal']['ammo'][1]['gfx']['painter'] ?? '') === $painter, "$painter-painter-validates");
         }
@@ -365,11 +365,11 @@ YAML;
     public function testClusterAndOptionalFields(): void
     {
         $apex = $this->row1(self::asEffect("      effect: cluster\n      apex: true\n      split: 9\n      fan: 0.16\n      subDmg: 60\n      subRadius: 40\n"));
-        self::assertTrue(($apex['apex'] ?? null) === true && !isset($apex['fuse']) && $apex['split'] === 9, 'apex-cluster-needs-no-fuse' . ' :: ' . json_encode($apex));
+        self::assertTrue(($apex['apex'] ?? null) === true && !isset($apex['fuse']) && $apex['split'] === 9, 'apex-cluster-needs-no-fuse :: ' . json_encode($apex));
         $look = $this->rowOf(self::mut('painter: disc, shake: 0.3}', 'painter: disc, shake: 0.3, linger: 0.8}'), 0);
-        self::assertTrue(($look['gfx']['linger'] ?? null) === 0.8, 'gfx-linger-validates' . ' :: ' . json_encode($look['gfx'] ?? $look));
+        self::assertTrue(($look['gfx']['linger'] ?? null) === 0.8, 'gfx-linger-validates :: ' . json_encode($look['gfx'] ?? $look));
         $start = $this->row1(self::mut("      pack: 2\n", "      pack: 2\n      start: 1\n"));
-        self::assertTrue(($start['start'] ?? null) === 1, 'start-validates' . ' :: ' . json_encode($start));
+        self::assertTrue(($start['start'] ?? null) === 1, 'start-validates :: ' . json_encode($start));
         self::assertTrue((json_decode($this->render(self::mut('painter: spark', 'painter: ball')), true)['arsenal']['ammo'][1]['gfx']['painter'] ?? '') === 'ball', 'ball-painter-validates');
     }
 
@@ -437,7 +437,7 @@ YAML;
             && $fx['shell']['body'] === ['halo' => 9, 'alpha' => 0.45, 'pulse' => 6]
             && array_keys($fx['shell']['impact']['emitters'][0]) === ['shape', 'count', 'sheet', 'unit', 'size', 'life', 'scale', 'tint']
             && $fx['shell']['trail']['emitters'][0] === ['shape' => 'streak', 'rate' => 31, 'life' => [0.2, 0.4], 'length' => 7]
-            && $fx['shell']['impact']['emitters'][1]['sizeEnd'] === 4 && $fx['shell']['special']['arc'] === ['emitters' => []], 'effects-kept-as-written' . ' :: ' . json_encode($fx['shell'] ?? null));
+            && $fx['shell']['impact']['emitters'][1]['sizeEnd'] === 4 && $fx['shell']['special']['arc'] === ['emitters' => []], 'effects-kept-as-written :: ' . json_encode($fx['shell'] ?? null));
         self::assertTrue($fx['shell']['muzzle']['emitters'][0]['colors'] === ['#ffffff', '#ffe27a']
             && $fx['shell']['muzzle']['screen']['flash']['color'] === '#ff7b39' && $fx['shell']['impact']['emitters'][0]['tint'] === '#c77dff', 'effects-colours-lowercased');
         self::assertTrue(!isset($fx['buck']['muzzle']['emitters'][0]['shape'], $fx['buck']['muzzle']['emitters'][0]['life']), 'effects-defaults-not-added');
@@ -637,21 +637,21 @@ YAML;
         ];
         foreach ($cases as $name => [$yaml, $want]) {
             $e = self::errOf(fn() => $this->render($yaml));
-            self::assertTrue($e !== null && str_contains($e, $want), "schema-$name" . ' :: ' . (string) $e);
+            self::assertTrue($e !== null && str_contains($e, $want), "schema-$name :: " . (string) $e);
         }
         // Schema errors carry the YAML line of the offending value.
         $badDmg = self::mut('dmg: 34', 'dmg: 9000');
         $n = array_search('      dmg: 9000', explode("\n", $badDmg), true) + 1;
         $e = (string) self::errOf(fn() => $this->render($badDmg));
-        self::assertTrue(str_starts_with($e, "line $n: arsenal.ammo[0].dmg"), 'schema-error-has-line' . ' :: ' . $e);
+        self::assertTrue(str_starts_with($e, "line $n: arsenal.ammo[0].dmg"), 'schema-error-has-line :: ' . $e);
         // An effects error names the emitter's line and its field.
         $badFx = self::mut('count: 4,', 'count: 4000,');
         $n = array_search('        - { count: 4000, life: [0.1, 0.22], speed: [90, 200], aim: forward, spread: 35, colors: ["#FFFFFF", "#ffe27a"], alpha: [1, 0.5, 0], glow: true }', explode("\n", $badFx), true) + 1;
         $e = (string) self::errOf(fn() => $this->render($badFx));
-        self::assertTrue(str_starts_with($e, "line $n: effects.shell.muzzle.emitters[0].count"), 'effects-error-has-line' . ' :: ' . $e);
+        self::assertTrue(str_starts_with($e, "line $n: effects.shell.muzzle.emitters[0].count"), 'effects-error-has-line :: ' . $e);
         // Several mistakes are all reported at once.
         $e = (string) self::errOf(fn() => $this->render(self::mut('effect: shot', 'effect: nope') . "\nextra: 1\n"));
-        self::assertTrue(substr_count($e, "\n") >= 1, 'schema-reports-all' . ' :: ' . $e);
+        self::assertTrue(substr_count($e, "\n") >= 1, 'schema-reports-all :: ' . $e);
     }
 
     /** a symlink or ../ cannot leave the game folder */
@@ -660,7 +660,7 @@ YAML;
         // A symlink or ../ cannot leave the game folder.
         @symlink($this->outside . '/o.mp3', "$this->tmp/audio/sfx/link.mp3");
         $e = (string) self::errOf(fn() => $this->render(self::mut('audio/sfx/boom.mp3', 'audio/sfx/link.mp3')));
-        self::assertTrue(str_contains($e, 'must stay inside the game folder'), 'schema-symlink-escape' . ' :: ' . $e);
+        self::assertTrue(str_contains($e, 'must stay inside the game folder'), 'schema-symlink-escape :: ' . $e);
     }
 
     /** drones.personalities render in file order with their rules, and a row with shift carries only its shift */
@@ -685,22 +685,22 @@ YAML;
         $e = self::errOf(function () use ($repoDir, &$shipped) {
             $shipped = tankity_config_render((string) file_get_contents("$repoDir/game.yaml"), $repoDir);
         });
-        self::assertTrue($e === null, 'shipped-yaml-valid' . ' :: ' . (string) $e);
-        self::assertTrue($shipped !== null && $shipped === (string) @file_get_contents("$repoDir/game.json"), 'shipped-json-in-sync' . ' :: ' . 'run: php tools/game-json.php (in games/tankity)');
+        self::assertTrue($e === null, 'shipped-yaml-valid :: ' . (string) $e);
+        self::assertTrue($shipped !== null && $shipped === (string) @file_get_contents("$repoDir/game.json"), 'shipped-json-in-sync :: ' . 'run: php tools/game-json.php (in games/tankity)');
         $sd = json_decode((string) $shipped, true);
-        self::assertTrue(($out['arsenal']['fall'] ?? null) === ['freePx' => 10, 'perPx' => 0.5, 'chuteOver' => 5], 'good-fall' . ' :: ' . json_encode($out['arsenal']['fall'] ?? null));
+        self::assertTrue(($out['arsenal']['fall'] ?? null) === ['freePx' => 10, 'perPx' => 0.5, 'chuteOver' => 5], 'good-fall :: ' . json_encode($out['arsenal']['fall'] ?? null));
         self::assertTrue(count($sd['arsenal']['ammo'] ?? []) >= 30 && count($sd['arsenal']['ammo']) === count($sd['effects'] ?? []) - 1 && count($sd['arsenal']['gear'] ?? []) === 9
             && count($sd['audio']['sfx'] ?? []) >= 1 && count($sd['audio']['music'] ?? []) >= 1, 'shipped-counts');
         $ruled = array_filter($sd['drones']['personalities'] ?? [], fn($p) => !isset($p['shift']));
-        self::assertTrue(count($ruled) >= 2 && count($sd['drones']['personalities']) > count($ruled), 'shipped-personalities' . ' :: ' . json_encode($sd['drones'] ?? null));
+        self::assertTrue(count($ruled) >= 2 && count($sd['drones']['personalities']) > count($ruled), 'shipped-personalities :: ' . json_encode($sd['drones'] ?? null));
         foreach ($sd['arsenal']['ammo'] ?? [] as $row) {
             self::assertTrue(!array_key_exists('aiRound', $row) && !array_key_exists('aiRack', $row), 'shipped-no-free-racks-' . $row['key']);
         }
         $ammoKeys = array_column($sd['arsenal']['ammo'] ?? [], 'key');
         $rollerRow = $sd['arsenal']['ammo'][array_search('roller', $ammoKeys, true)] ?? [];
         self::assertTrue(($rollerRow['effect'] ?? '') === 'roller' && ($rollerRow['friction'] ?? 0) > 0 && ($rollerRow['rollTime'] ?? 0) > 0
-            && ($rollerRow['gfx']['painter'] ?? '') === 'ball' && isset($sd['effects']['roller']['trail']['emitters'][0]['rate']), 'shipped-roller-row' . ' :: ' . json_encode($rollerRow));
-        self::assertTrue(array_keys($sd['effects'] ?? []) === array_merge($ammoKeys, ['laststand']), 'shipped-effects-cover-every-weapon' . ' :: ' . implode(',', array_keys($sd['effects'] ?? [])));
+            && ($rollerRow['gfx']['painter'] ?? '') === 'ball' && isset($sd['effects']['roller']['trail']['emitters'][0]['rate']), 'shipped-roller-row :: ' . json_encode($rollerRow));
+        self::assertTrue(array_keys($sd['effects'] ?? []) === array_merge($ammoKeys, ['laststand']), 'shipped-effects-cover-every-weapon :: ' . implode(',', array_keys($sd['effects'] ?? [])));
     }
 
     /** the --check workflow on a scratch copy of the tool and the game folder */
@@ -721,23 +721,23 @@ YAML;
         self::assertTrue($rc === 0, 'cli-check-passes-when-in-sync');
         file_put_contents("$work/tankity/game.json", "{}\n");
         [$rc, $msg] = $run('--check');
-        self::assertTrue($rc === 1 && str_contains($msg, 'stale'), 'cli-check-detects-stale-json' . ' :: ' . $msg);
+        self::assertTrue($rc === 1 && str_contains($msg, 'stale'), 'cli-check-detects-stale-json :: ' . $msg);
         [$rc] = $run();
         [$rc2] = $run('--check');
         self::assertTrue($rc === 0 && $rc2 === 0 && file_get_contents("$work/tankity/game.json") === $shipped, 'cli-write-fixes-stale');
         unlink("$work/tankity/game.json");
         [$rc, $msg] = $run('--check');
-        self::assertTrue($rc === 1 && str_contains($msg, 'stale'), 'cli-check-detects-missing-json' . ' :: ' . $msg);
+        self::assertTrue($rc === 1 && str_contains($msg, 'stale'), 'cli-check-detects-missing-json :: ' . $msg);
         $y = (string) file_get_contents("$work/tankity/game.yaml");
         file_put_contents("$work/tankity/game.yaml", preg_replace('/dmg: 34\b/', 'dmg: 99999', $y, 1));
         [$rc, $msg] = $run('--check');
-        self::assertTrue($rc === 1 && preg_match('/game\.yaml line \d+: arsenal\.ammo\[0\]\.dmg/', $msg) === 1, 'cli-check-fails-on-invalid-yaml' . ' :: ' . $msg);
+        self::assertTrue($rc === 1 && preg_match('/game\.yaml line \d+: arsenal\.ammo\[0\]\.dmg/', $msg) === 1, 'cli-check-fails-on-invalid-yaml :: ' . $msg);
         file_put_contents("$work/tankity/game.yaml", "arsenal:\n\tbad: 1\n");
         [$rc, $msg] = $run('--check');
-        self::assertTrue($rc === 1 && str_contains($msg, 'line 2: tabs'), 'cli-check-fails-on-parse-error' . ' :: ' . $msg);
+        self::assertTrue($rc === 1 && str_contains($msg, 'line 2: tabs'), 'cli-check-fails-on-parse-error :: ' . $msg);
         file_put_contents("$work/tankity/game.yaml", $y);
         @unlink("$work/tankity/audio/music/" . basename($sd['audio']['music'][0]['file']));
         [$rc, $msg] = $run('--check');
-        self::assertTrue($rc === 1 && str_contains($msg, 'file not found'), 'cli-check-fails-on-missing-audio-file' . ' :: ' . $msg);
+        self::assertTrue($rc === 1 && str_contains($msg, 'file not found'), 'cli-check-fails-on-missing-audio-file :: ' . $msg);
     }
 }

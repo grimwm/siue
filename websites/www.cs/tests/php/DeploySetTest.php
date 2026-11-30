@@ -49,7 +49,7 @@ final class DeploySetTest extends TestCase
             return self::$run;
         }
         $site = self::site();
-        $probes = ['games/zz-probe/nested/build.json', 'games/zz-probe/test/engine.test.mjs', 'games/zz-probe/dist/main.js', 'games/zz-probe/dist/main.js.map', 'games/tankity/data/zz-deploy-probe.sqlite'];
+        $probes = ['games/zz-probe/nested/build.json', 'games/zz-probe/test/engine.test.ts', 'games/zz-probe/dist/main.js', 'games/zz-probe/dist/main.js.map', 'games/tankity/data/zz-deploy-probe.sqlite'];
         $made = [];
         foreach ($probes as $f) {
             if (file_exists("$site/$f")) {
@@ -97,7 +97,7 @@ final class DeploySetTest extends TestCase
     public function testListRuns(): void
     {
         [$code, $out] = self::deploy();
-        self::assertTrue($code === 0, 'list-runs' . ' :: ' . implode(' | ', array_slice($out, -3)));
+        self::assertTrue($code === 0, 'list-runs :: ' . implode(' | ', array_slice($out, -3)));
     }
 
     /** the game and effects-engine bundles and the rendered sprite sheets (the effects data rides game.json) */
@@ -176,15 +176,15 @@ final class DeploySetTest extends TestCase
         $out = self::deploy()[1];
         $tracked = self::tracked();
         $kept = array_values(array_filter($tracked, fn(string $f): bool => self::neverShips($f)));
-        self::assertTrue(count($kept) > 80, 'the rule matches the authoring files' . ' :: ' . (string) count($kept));
+        self::assertTrue(count($kept) > 80, 'the rule matches the authoring files :: ' . (string) count($kept));
         foreach (['games/tankity/src/sim.ts', 'games/tankity/test/smoke.test.ts', 'games/tankity/protocol/sim-vectors.json', 'games/tankity/dist/fx-editor.js',
             'games/tankity/dist/pow-bench.js', 'games/crete/dist/tiles-test.js', 'games/cylon/src/state.ts', 'games/crete/src/puzzle/step.ts', 'src/main.ts', 'tools/ts-build.mjs', 'tsconfig.json'] as $f) {
             self::assertTrue(in_array($f, $kept, true), "the rule covers $f");
         }
         $shipped = array_values(array_filter($kept, fn(string $f): bool => isset($set[$f])));
-        self::assertTrue($shipped === [], 'keeps back every authoring file' . ' :: ' . implode(', ', $shipped));
+        self::assertTrue($shipped === [], 'keeps back every authoring file :: ' . implode(', ', $shipped));
         $leaks = array_values(array_filter($out, fn(string $f): bool => self::neverShips($f)));
-        self::assertTrue($leaks === [], 'ships no authoring or test files' . ' :: ' . implode(', ', $leaks));
+        self::assertTrue($leaks === [], 'ships no authoring or test files :: ' . implode(', ', $leaks));
     }
 
     /** every built bundle and its map ships, except the dev-only ones: the effects editor's, the puzzle bench's and test pages' */
@@ -194,7 +194,7 @@ final class DeploySetTest extends TestCase
         $tracked = self::tracked();
         $built = array_values(array_filter($tracked, fn(string $f): bool => (bool) preg_match('~^games/[^/]+/dist/~', $f) && !str_contains($f, '/fx-editor.') && !str_contains($f, '/pow-bench.') && !preg_match('~-test\.[a-z.]+$~', $f)));
         $missing = array_values(array_filter($built, fn(string $f): bool => !isset($set[$f])));
-        self::assertTrue(count($built) >= 8 && $missing === [], 'ships every built file' . ' :: ' . implode(', ', $missing));
+        self::assertTrue(count($built) >= 8 && $missing === [], 'ships every built file :: ' . implode(', ', $missing));
     }
 
     /** node_modules, composer, vendor, the kit's PHP and Tankity's storage never ship */
@@ -202,11 +202,11 @@ final class DeploySetTest extends TestCase
     {
         $out = self::deploy()[1];
         self::assertTrue(array_filter($out, fn(string $f): bool => str_contains($f, 'node_modules')) === [], 'node_modules never ships');
-        self::assertTrue(!array_intersect(['composer.json', 'composer.lock', 'phpunit.xml'], $out), 'composer-files-stay-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'vendor/')), 'vendor-stays-home' . ' :: ' . '');
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/_kit/')), 'kit-php-stays-home' . ' :: ' . '');
+        self::assertTrue(!array_intersect(['composer.json', 'composer.lock', 'phpunit.xml'], $out), 'composer-files-stay-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'vendor/')), 'vendor-stays-home');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/_kit/')), 'kit-php-stays-home');
         // Tankity's storage belongs to the server: nothing under games/tankity/data/ ships.
-        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/tankity/data/')), 'tankity-data-stays-home' . ' :: ' . '');
+        self::assertTrue(!array_filter($out, fn($f) => str_starts_with($f, 'games/tankity/data/')), 'tankity-data-stays-home');
     }
 
     /** the probe files are kept home (kit, tests, build config) or shipped (a game's dist) */
@@ -215,10 +215,10 @@ final class DeploySetTest extends TestCase
         // games/node_modules is gitignored, so it can never be listed; assert absence.
         $out = self::deploy()[1];
         foreach (['games/_kit/ports.ts', 'games/_kit/test/prefs.test.ts', 'games/node_modules/x/index.js', 'games/package.json', 'games/package-lock.json', 'games/.gitignore', 'games/zz-probe/nested/build.json', 'games/zz-probe/test/engine.test.mjs'] as $f) {
-            self::assertTrue(!in_array($f, $out, true), "never-ships-$f" . ' :: ' . '');
+            self::assertTrue(!in_array($f, $out, true), "never-ships-$f");
         }
         foreach (['games/zz-probe/dist/main.js', 'games/zz-probe/dist/main.js.map'] as $f) {
-            self::assertTrue(in_array($f, $out, true), "ships-$f" . ' :: ' . '');
+            self::assertTrue(in_array($f, $out, true), "ships-$f");
         }
     }
 }

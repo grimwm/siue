@@ -14,29 +14,23 @@ require_once __DIR__ . '/score-guard.php';
 
 use Kit\ScoreGuard;
 
-// Where the guard would keep run tokens and rate stamps; no Tankity request writes it.
-const TANKITY_GUARD_RUNS = 'guard-runs.json';
-
 /* The guard's config keys for Tankity, validated. Tankity uses the guard for
-   its origin, address and initials checks only: rooms count each address's
-   creates and joins in the database (server/rate.php), and scores.php takes
-   no score, so the run and rate keys here serve no request. */
+   its origin, address and initials checks only, so it keeps no run store:
+   rooms count each address's creates and joins in the database
+   (server/rate.php), and scores.php takes no score. */
 function tankity_guard_config(array $override = []): array
 {
     $hosts = array_values(array_filter(array_map('trim',
         explode(',', (string) tankity_setting('TANKITY_ALLOWED_HOSTS', 'allowed_hosts', 'www.cs.siue.edu,cs.siue.edu,www.happystl.com')))));
     return ScoreGuard::validateConfig($override + [
-        'runTtlSec' => 86400,
-        'startsPerHour' => 120,
-        'scoresPerHour' => 240,
         'csrfCookie' => 'tankity_csrf',
         'storageKey' => 'operation-tankity',
         'allowedHosts' => $hosts,
-    ]);
+    ], false);
 }
 
 /* The kit's score guard for this request, set up for Tankity: its cookie and
-   header, its rate salt and its run store in the storage directory. Tests pass
+   header and its address salt, with no run store. Tests pass
    the request, a clock and a cookie setter; a page request uses $_SERVER,
    $_COOKIE and the real ones. */
 function tankity_guard(array $override = [], ?array $server = null, ?array $cookies = null, ?Closure $clock = null, ?Closure $setCookie = null): ScoreGuard
@@ -47,7 +41,7 @@ function tankity_guard(array $override = [], ?array $server = null, ?array $cook
         'tankity-score-rate-v1',
         $server ?? $_SERVER,
         $cookies ?? $_COOKIE,
-        tankity_data_dir() . '/' . TANKITY_GUARD_RUNS,
+        null,
         $clock,
         $setCookie,
     );

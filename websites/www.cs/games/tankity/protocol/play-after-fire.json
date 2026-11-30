@@ -942,8 +942,7 @@
                 "maxArmor": 100,
                 "filed": false,
                 "filedRank": null,
-                "filedFailed": false,
-                "filedLocal": false
+                "filedFailed": false
             },
             "csrf": "fixture-csrf"
         }

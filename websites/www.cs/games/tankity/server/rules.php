@@ -1161,18 +1161,16 @@ function room_file_eliminated(array &$room, array $wrecked): void
 }
 /* Files a human seat's match score on the board of the room's difficulty,
    once per match. Inside the room's transaction: it commits with the room. A
-   failure is logged, never allowed to break the round. A match fewer than two
-   humans started never reaches the online board: the seat is marked 'local',
-   and the snapshot tells its browser to keep the score itself. A leaver's
-   seat turns into a drone but startHumans stays, so a two-human match one
-   player forfeits still files online. */
+   failure is logged, never allowed to break the round. The online board holds
+   matches two or more humans started, so a match with fewer files nothing. A
+   leaver's seat turns into a drone but startHumans stays, so a two-human match
+   one player forfeits still files online. */
 function room_file_seat(array &$room, int $seat): void
 {
     if (array_key_exists($seat, $room['filed'] ?? [])) {
         return;
     }
     if (($room['startHumans'] ?? 1) < 2) {
-        $room['filed'][$seat] = 'local';
         return;
     }
     $s = $room['seats'][$seat] ?? [];

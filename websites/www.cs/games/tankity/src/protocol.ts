@@ -161,8 +161,6 @@ export interface RoomYou {
   filedRank: number | null;
   /** The server tried to file this seat's score and could not. */
   filedFailed: boolean;
-  /** The match had fewer than two humans: nothing went online, and this browser keeps the score on its own board. */
-  filedLocal: boolean;
 }
 
 export interface RoomSnapshot {

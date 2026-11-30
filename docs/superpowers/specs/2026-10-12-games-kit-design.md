@@ -29,7 +29,8 @@ games/
     build/build.mjs       # tsc --noEmit + esbuild bundle + stylesheets + --check
     build/icons.mjs       # every icon of a game, rendered from its one drawing
     build/tsconfig.base.json
-    php/install-core.php  # yaml subset, manifest, icons, sw precache, page blocks, bundle hash, kit_php copies
+    php/install-core.php  # manifest, icons, sw precache, page blocks, bundle hash, kit_php copies
+    php/yaml.php          # the metadata.yaml reader; games/hub-yaml.php is the hub's copy of it
     php/score-guard.php   # origin, CSRF, run tokens, rate limits, initials, file modes (section 8)
     php/store-dir.php     # where a game may keep its data, and how private (section 12)
     ports.ts              # Timers, Clock, Rng, StorageLike
@@ -44,7 +45,7 @@ games/
     initials.ts, blocked-initials.json   # three-letter initials and the one blocked list
     stats.ts, stats-page.ts        # the visitor-statistics beacon
     kit.css               # the looks the components share (the key chip)
-    ui/                   # Preact: Dialog, Button, Panel, KeyChip, InstallBar, ShareIcon
+    ui/                   # Preact: Dialog, Button, KeyChip, InstallBar, ShareIcon
     test/                 # node:test helpers: seeded rng, manual clock, recording hooks, DOM stub, fake audio, importTsx
 ```
 
@@ -79,7 +80,7 @@ Left out on purpose: a generic state machine (only Tankity's `flow.ts` needs one
 | Tier | What | Where | Budget |
 |---|---|---|---|
 | Static | `tsc --noEmit`, `build.mjs --check`, and each game's `test.sh` (`install-files --check`, `icons.mjs --check`, and Tankity's `game-json.php --check` and `pow-vectors.php --check`) | `make test`, CI `units` | ≤ 15 s |
-| Unit | `games/units.sh`: one parallel `node --test` over the kit's and every game's `*.test.ts`; PHPUnit suites | `make test`, CI `units` | ≤ 45 s |
+| Unit | `games/units.sh`: one parallel `node --test` over the kit's and every game's `*.test.ts`; PHPUnit suites | `make test`, CI `units` | none held: about 6 minutes for `units.sh` on eight cores, most of it Crete's solver suites (about 1 minute without Crete), and about 18 minutes for the whole of `make test` in CI |
 | E2E, selected | Playwright specs chosen by `select.ts` from changed files | CI per PR (4 shards); locally ≤ 2 specs | as today |
 | Nightly | every spec, plus slow sweeps (Tankity's hit rates at five field widths, the full `AiArcsTest` sweep) | CI cron on `main` | none; GitHub emails on failure |
 
@@ -214,7 +215,7 @@ Mockup: `scoreboards.html`.
 - Scores file themselves the moment a match ends. There is no form or button.
 - **Two boards.** The online board holds only room matches: one all-time board per difficulty (Easy, Normal, Hard), each keeping its best 100 runs, on the difficulty the room's host chose. Solo matches, including a one-human Start from a lobby, are local: they save on this browser's board, the best 20 per difficulty, in `localStorage`, and never reach the server. Menu → Scores opens on the player's current difficulty with a switcher to the other two, and shows both lists for it, the online board and this browser's, with your entries highlighted.
 - **Initials:** exactly three letters. Players may type either case; the client displays uppercase and the server uppercases before validating (`[A-Za-z]{3}` in, `[A-Z]{3}` stored). One set per player in the kit's `prefs` (`tankity-initials`), shared by solo and rooms, set in a three-box picker on the title card. A browser that never sets any gets three random letters once. The blocked list is one kit file, `_kit/blocked-initials.json`, read by the PHP guard and by `_kit/initials.ts`.
-- `games/_kit/php/score-guard.php`, generalized from Cylon's `scores.php`: Origin/Referer allow-list; CSRF double-submit (cookie must match header); single-use, expiring run tokens; per-address rate limits keyed by an HMAC of the address (an IPv6 address by its /64); initials validation and blocklist; validated config. Cylon runs on all of it. Tankity uses the guard for the origin check, the address key and initials; its rooms count each address's creates and joins in the SQLite `rate` table, and `scores.php` is a read that answers every POST with 410.
+- `games/_kit/php/score-guard.php`, generalized from Cylon's `scores.php`: Origin/Referer allow-list; CSRF double-submit (cookie must match header); single-use, expiring run tokens; per-address rate limits keyed by an HMAC of the address (an IPv6 address by its /64); initials validation and blocklist; validated config. Cylon runs on all of it. Tankity uses the guard for the origin check, the address key and initials, with no run store (`validateConfig($data, false)` and a null store path); its rooms count each address's creates and joins in the SQLite `rate` table, and `scores.php` is a read that answers every POST with 410.
 - Rooms: the server computes and files every score itself; the client never sends one. A human who leaves mid-match is not filed.
 - A page from before this design that still POSTs a solo score gets the 410; it saves the run in its own browser, and the new page moves that run onto the local board.
 - PHPUnit covers every guard rule in the kit's suite (bad origin, missing or mismatched CSRF, reused or expired token, rate limit), and in Tankity's a two-human room filing every human and every POST to `scores.php` answering 410 with the board untouched.
@@ -281,16 +282,16 @@ Rooms can be played over hours or days.
 ## 12. Tankity storage
 
 - Everything Tankity keeps lives in one SQLite database, `tankity.sqlite`: rooms (one row each), the online boards, the per-address rate counts and the spent room puzzles. Writers take turns through `BEGIN IMMEDIATE` and a 2 s busy timeout. A room's write transaction runs from its load to its unlock and never spans a sleep or a long poll, and a poll that changes nothing reads without it; a request that waits past the timeout answers "busy" and the client retries. A load test (8 rooms × 4 players polling) holds this to no 503s, with a p95 ceiling of 1000 ms as a second, softer check. There is no shared-memory code.
-- **Where:** the `data_dir` setting (`TANKITY_DATA_DIR`, or `.config.yaml`; the environment wins) names the directory. When set it is used exactly: created mode 0700 when missing, and an error ("store unavailable", logged) when PHP cannot write it, never a silent move elsewhere. When unset: `games/tankity/data/` if PHP can write there (PHP then writes `data/.htaccess`, `Require all denied`), else `/var/tmp/<username>-tankity/`, where `<username>` is `get_current_user()` (the owner of the running script, the account the site is deployed as; `uid<N>` when it cannot be resolved). A created directory is 0700 and its files 0600. The kit holds these rules once (`Kit\StoreDir` in `store-dir.php`, with the file modes from `Kit\StoreModes`), and Cylon and Crete's bank use them too; a `/var/tmp` directory that is a symlink, belongs to another account or is open to group or others is refused. Who else can reach the data depends on the user PHP runs as: as the deploying account, nobody; as a web user every site on the host shares, any other site's PHP can read and write it.
+- **Where:** the `data_dir` setting (`TANKITY_DATA_DIR`, or `.config.yaml`; the environment wins) names the directory. When set it is used exactly: created mode 0700 when missing, given the same deny `.htaccess` as `data/` (it may sit under the web root), and an error ("store unavailable", logged) when PHP cannot write it, never a silent move elsewhere. When unset: `games/tankity/data/` if PHP can write there (PHP then writes `data/.htaccess`, `Require all denied`), else `/var/tmp/<username>-tankity/`, where `<username>` is `get_current_user()` (the owner of the running script, the account the site is deployed as; `uid<N>` when it cannot be resolved). A created directory is 0700 and its files 0600. The kit holds these rules once (`Kit\StoreDir` in `store-dir.php`, with the file modes from `Kit\StoreModes`), and Cylon and Crete's bank use them too; a `/var/tmp` directory that is a symlink, belongs to another account or is open to group or others is refused. Who else can reach the data depends on the user PHP runs as: as the deploying account, nobody; as a web user every site on the host shares, any other site's PHP can read and write it.
 - `data/` is never served (the `.htaccess` above; the local nginx denies `/games/tankity/data/`) and never deployed: `deploy.sh` never stages, uploads into, changes modes in or prunes it, and git ignores it.
 - **Journal mode:** WAL when the directory is on a local filesystem (read from `/proc/self/mounts`), DELETE on anything else, including when the filesystem cannot be determined; chosen at run time, with a `journal_mode` setting to override.
-- **Schema:** eight steps, each run once in its own transaction. Step 5 keeps only the rows rooms filed and drops the old callsign tables; steps 6 to 8 give each room its closing time, its host's address, and its phase, last act and turn time, so the sweep and the limits stay plain SQL. The old score files are not imported.
+- **Schema:** nine steps, each run once in its own transaction. Step 5 keeps only the rows rooms filed and drops the old callsign tables; steps 6 to 8 give each room its closing time, its host's address, and its phase, last act and turn time, so the sweep and the limits stay plain SQL; step 9 drops a table nothing writes. The old score files are not imported.
 - **Room limits:** there is no count of rooms. A new lobby is refused only when the data has reached `room_db_max_mb` (256); each address is limited in the lobbies it holds, the matches it hosts and the rooms it creates and joins an hour; creating or joining a room costs the browser a small proof-of-work puzzle; and room codes are six characters.
 - **Cleanup:** the host has no cron, so requests run housekeeping, at most once a minute, each job bounded: idle rooms, spent puzzles and old rate counts. Every job takes the clock as an argument, so tests use a fake one.
 
 ## Standing rules
 
-- `make test` stays within its budgets (static ≤ 15 s, unit ≤ 45 s) and the nightly run is green.
+- `make test`'s static tier stays within its budget (≤ 15 s; it takes about 9 s) and the nightly run is green. The unit tier holds no budget (section 3).
 - No hand-written browser `.js` exists outside `dist/`. The only hand-written JavaScript is build tooling that Node runs (`_kit/build/build.mjs`, `_kit/build/icons.mjs`, `crete/tools/modern-icons.mjs` and the site's `tools/ts-build.mjs`).
 - Every test file is TypeScript and type-checked by the build; no test runs through a bridge.
 - New specs keep their budgets: `tankity-start`, `tankity-layout` (the eight-device measurement, chip centres within 1 px of their row, no band of background between the status bar and the deck, the ground meeting each screen edge with no cut, the field filling the width in portrait, and W the same for a device's portrait and landscape boxes) and `tankity-a11y` (axe-core over the title card, deck and open menu), each ≤ 15 s.

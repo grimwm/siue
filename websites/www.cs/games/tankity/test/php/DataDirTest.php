@@ -168,10 +168,23 @@ final class DataDirTest extends TestCase
         try {
             $this->assertSame($want, tankity_data_dir());
             $this->assertSame(0700, fileperms($want) & 0777);
+            // It may sit under the web root, so it denies HTTP as data/ does.
+            $this->assertStringContainsString('Require all denied', (string) file_get_contents($want . '/.htaccess'));
         } finally {
             putenv('CONFIG_FILE');
             tankity_config(true);
         }
+    }
+
+    public function testADataDirThatCannotTakeItsDenyFileIsRefused(): void
+    {
+        $named = $this->root . '/named';
+        mkdir($named, 0700);
+        mkdir($named . '/.htaccess'); // a directory where the deny file belongs: it cannot be written
+        putenv('TANKITY_DATA_DIR=' . $named);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("$named cannot hold its deny file (.htaccess)");
+        tankity_data_dir();
     }
 
     public function testAnUnwritableDataDirFailsLoudlyAndNeverFallsBack(): void

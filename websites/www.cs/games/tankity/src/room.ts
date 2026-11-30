@@ -20,8 +20,7 @@ import { stepArm } from './input.ts';
 import type { Input } from './input.ts';
 import { prettyRoomError, shouldCatchUp } from './net.ts';
 import type { RoomClient } from './net.ts';
-import { matchOutcome, roomBoard, roomFiledLine, roomLocalSaver } from './standings.ts';
-import type { LocalRow, Saved } from './local-board.ts';
+import { matchOutcome, roomBoard, roomFiledLine } from './standings.ts';
 import { focusEndVeil } from './ui/endveil.tsx';
 import type { Board, RoomCard } from './standings.ts';
 import type { BeamEvent, BurnEvent, DigEvent, EarthEvent, RingEvent, RoomEvent, RoomSnapshot } from './protocol.ts';
@@ -84,18 +83,14 @@ export interface RoomDeps {
   /** The clouds drift with the wind, wrapping out of the floor view's sight. */
   driftClouds(dt: number): void;
   windText(): string;
-  /** Keeps a room match only one human played on this browser's board. */
-  saveLocal(level: Difficulty, row: LocalRow): Saved;
 }
 
 export function createRoom(deps: RoomDeps) {
   const {
     G, $, tables, net, MATCH, HUD, END, replay, input, sfx, music, myTank, seatName, talk, say, closeOverlays, closePreview,
     backToLobby, decayFx, fallTanks, fxImpact, fxSpecial, hideShop, pumpDialogue, refreshNavHints, render, renderEndVeil, renderHUD, renderShop,
-    renderShopReady, renderMenu, alertsOn, renderSpeed, shownAngle, shownPower, startBanner, updateCamera, driftClouds, windText, saveLocal,
+    renderShopReady, renderMenu, alertsOn, renderSpeed, shownAngle, shownPower, startBanner, updateCamera, driftClouds, windText,
   } = deps;
-  /* A match only one human played goes on this browser's board, never the server's, once per match. */
-  const keeper = roomLocalSaver(saveLocal, () => new Date().toISOString());
   /* A buried tank's drive was refused while the drive key is still held: it is said once. */
   let driveRefused = false;
 
@@ -290,7 +285,6 @@ export function createRoom(deps: RoomDeps) {
       G.nextOneUp = room.you.nextUp || 3000;
       if (mine) mine.fuel = room.you.fuel || 0;
     }
-    keeper.keep(room, net.seat);
     HUD.runStats = `Room ${net.code} · you are ${seatName(net.seat)} · round ${G.round}`;
     if (room.phase !== 'shop') net.dropReadyWish();
     if (room.phase === 'play') {
@@ -797,7 +791,7 @@ export function createRoom(deps: RoomDeps) {
     END.text = '';
     END.score = room.you ? `You banked $${room.you.cash || 0} · ${room.you.score || 0} pts` : '';
     END.board = { ...board, caption: '', title: '' };
-    END.filed = roomFiledLine(room.you, room.difficulty, keeper.keep(room, net.seat));
+    END.filed = roomFiledLine(room.you, room.difficulty);
     END.buttons = card;
     renderEndVeil();
     const veil = $('end-veil');

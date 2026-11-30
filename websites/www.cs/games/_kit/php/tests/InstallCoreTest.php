@@ -44,14 +44,6 @@ final class InstallCoreTest extends TestCase
             . $chunk('IDAT', (string) gzcompress(str_repeat("\0" . str_repeat("\0", $n * 3), $n))) . $chunk('IEND', '');
     }
 
-    public function testParsesTheYamlSubset(): void
-    {
-        [$data, $err] = install_parse_yaml("a: 1\n# c\nb: \"x # y\"\nc: >\n  one\n  two\nd: z # note\n");
-        $this->assertNull($err);
-        $this->assertSame(['a' => '1', 'b' => 'x # y', 'c' => 'one two', 'd' => 'z'], $data);
-        $this->assertSame('line 1: expected `key: value` starting at column 1', install_parse_yaml("  a: 1\n")[1]);
-    }
-
     public function testCardNeedsTheKeyForItsKind(): void
     {
         [$card, $err] = install_card($this->dir, 'start');

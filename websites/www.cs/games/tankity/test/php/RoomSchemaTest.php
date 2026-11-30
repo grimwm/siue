@@ -5,7 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 /* Schema step 8: the columns the per-address counts and the sweep read
-   (written by every room_save), the tombstones of closed rooms, and the spent
+   (written by every room_save) and the spent
    puzzles. */
 final class RoomSchemaTest extends TestCase
 {
@@ -36,12 +36,18 @@ final class RoomSchemaTest extends TestCase
     public function testStepEightAddsTheColumnsAndTables(): void
     {
         $db = tankity_db();
-        $this->assertSame(8, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        $this->assertSame(9, (int) $db->query('PRAGMA user_version')->fetchColumn());
         $this->assertContains('phase', $this->columns($db, 'rooms'));
         $this->assertContains('acted', $this->columns($db, 'rooms'));
         $this->assertContains('turn_secs', $this->columns($db, 'rooms'));
-        $this->assertSame(['code', 'reason', 'at', 'seats'], $this->columns($db, 'closed'));
         $this->assertSame(['id', 'exp'], $this->columns($db, 'pow_used'));
+    }
+
+    public function testStepNineDropsTheClosedTable(): void
+    {
+        $db = tankity_db();
+        $this->assertSame([], $this->columns($db, 'closed'));
+        $this->assertSame(0, (int) $db->query("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('closed', 'closed_at')")->fetchColumn());
     }
 
     public function testStepEightBackfillsLiveRows(): void

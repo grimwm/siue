@@ -598,7 +598,7 @@ const {
   G, $, tables, net, MATCH, HUD, END, replay, input, sfx, music, myTank, seatName, talk, say, closeOverlays, closePreview,
   backToLobby: () => netBackToLobby(),
   decayFx, fallTanks, fxImpact, fxSpecial, hideShop, pumpDialogue, refreshNavHints, render, renderEndVeil, renderHUD, renderShop,
-  renderShopReady, shownAngle, shownPower, startBanner, updateCamera, driftClouds, windText, saveLocal, renderMenu: () => renderMenu(),
+  renderShopReady, shownAngle, shownPower, startBanner, updateCamera, driftClouds, windText, renderMenu: () => renderMenu(),
   alertsOn: () => alertsState() === 'on', renderSpeed: () => renderSpeed(),
 });
 /* Getting into and out of a room (src/lobby.ts): the lobby, hosting, joining, the invite, leaving. */

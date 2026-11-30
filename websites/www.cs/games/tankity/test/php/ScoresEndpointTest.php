@@ -98,7 +98,7 @@ final class ScoresEndpointTest extends TestCase
         $this->assertSame([410, ['error' => 'solo scores now stay in this browser']], $this->call('POST', [], $body, $server, $cookies));
         $this->assertSame($before, tankity_db()->query('SELECT * FROM board')->fetchAll(PDO::FETCH_ASSOC));
         $this->assertSame(0, (int) tankity_db()->query('SELECT COUNT(*) FROM rate')->fetchColumn(), 'no allowance is spent');
-        $this->assertFileDoesNotExist($this->dir . '/' . TANKITY_GUARD_RUNS, 'the guard keeps nothing for it');
+        $this->assertSame([], glob($this->dir . '/*.json'), 'the guard keeps nothing for it');
     }
 
     public function testOtherMethodsAreNotAllowed(): void

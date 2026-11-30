@@ -24,6 +24,9 @@ final class ScoreGuard
     /** Config keys a game may leave out: blockedInitials defaults to blocked-initials.json. */
     public const OPTIONAL_KEYS = ['blockedInitials'];
 
+    /** The run store's keys: a game that keeps no run store (a null $runsPath, validateConfig($data, false)) has none. */
+    public const RUN_KEYS = ['runTtlSec', 'startsPerHour', 'scoresPerHour'];
+
     private const WINDOW_SEC = 3600;
     private const TOKEN = '/^[a-f0-9]{32}\z/';
 
@@ -38,7 +41,8 @@ final class ScoreGuard
      * @param string $rateSalt the HMAC key for client addresses; changing it forgets every rate stamp
      * @param array<string, mixed> $server $_SERVER
      * @param array<string, mixed> $cookies $_COOKIE
-     * @param string $runsPath the run-token store, outside any web root
+     * @param ?string $runsPath the run-token store, outside any web root; null for a game that uses only the
+     *        origin, address, CSRF and initials checks (startRun, consumeRun and rateTake then throw)
      */
     public function __construct(
         private readonly array $config,
@@ -46,7 +50,7 @@ final class ScoreGuard
         private readonly string $rateSalt,
         private readonly array $server,
         array $cookies,
-        private readonly string $runsPath,
+        private readonly ?string $runsPath,
         ?\Closure $clock = null,
         ?\Closure $setCookie = null,
     ) {
@@ -59,19 +63,20 @@ final class ScoreGuard
 
     /**
      * The guard's part of a game's config, checked and normalised. Keys outside
-     * CONFIG_KEYS are the caller's to check.
+     * CONFIG_KEYS are the caller's to check. $runs false is a game that keeps
+     * no run store: RUN_KEYS are neither needed nor returned.
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public static function validateConfig(array $data): array
+    public static function validateConfig(array $data, bool $runs = true): array
     {
         $data += ['blockedInitials' => self::defaultBlockedInitials()];
-        $missing = array_diff(self::CONFIG_KEYS, array_keys($data));
+        $missing = array_diff($runs ? self::CONFIG_KEYS : array_diff(self::CONFIG_KEYS, self::RUN_KEYS), array_keys($data));
         if ($missing) {
             throw new \RuntimeException('missing config keys: ' . implode(', ', $missing));
         }
         $out = [];
-        foreach (['runTtlSec' => [60, 86400], 'startsPerHour' => [1, 10000], 'scoresPerHour' => [1, 10000]] as $key => [$min, $max]) {
+        foreach ($runs ? ['runTtlSec' => [60, 86400], 'startsPerHour' => [1, 10000], 'scoresPerHour' => [1, 10000]] : [] as $key => [$min, $max]) {
             if (!is_int($data[$key]) || $data[$key] < $min || $data[$key] > $max) {
                 throw new \RuntimeException("config $key must be an integer from $min to $max");
             }
@@ -410,6 +415,9 @@ final class ScoreGuard
      */
     private function openStore()
     {
+        if ($this->runsPath === null || array_diff(self::RUN_KEYS, array_keys($this->config))) {
+            throw new \LogicException('this guard keeps no run store');
+        }
         // A stream-wrapper path (the tests' in-memory store) is no file name another account can plant a link at.
         if (str_contains($this->runsPath, '://')) {
             $fh = @fopen($this->runsPath, 'c+');
@@ -446,7 +454,7 @@ final class ScoreGuard
             }
             flock($fh, LOCK_UN);
             // Only PHP writes the store: StoreModes decides what that means on this host.
-            @chmod($this->runsPath, StoreModes::modes()['file']);
+            @chmod((string) $this->runsPath, StoreModes::modes()['file']);
             return $result;
         } finally {
             fclose($fh);

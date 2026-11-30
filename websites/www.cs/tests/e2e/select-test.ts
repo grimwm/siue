@@ -50,7 +50,7 @@ has('tankity-tsconfig-runs-its-specs', select([`${S}games/tankity/tsconfig.json`
 has('tankity-build-config-runs-its-specs', select([`${S}games/tankity/build.json`]), ['tankity-solo.spec.ts', 'games-pwa.spec.ts']);
 check('tankity-lockfile-alone-runs-no-browser', select([`${S}games/tankity/package-lock.json`]), 'NONE');
 check('tankity-lockfile-with-a-module-still-runs-its-specs', select([`${S}games/tankity/package-lock.json`, `${S}games/tankity/dist/main.js`]).includes('tankity-solo.spec.ts'), true);
-check('tankity-build-tool-runs-nothing', select([`${S}games/tankity/tools/install-files.php`, `${S}games/tankity/test/dom-stub.mjs`, `${S}games/tankity/test/ui.test.ts`, `${S}games/tankity/.gitignore`]), 'NONE');
+check('tankity-build-tool-runs-nothing', select([`${S}games/tankity/tools/install-files.php`, `${S}games/tankity/test/ui.test.ts`, `${S}games/tankity/.gitignore`]), 'NONE');
 check('cylon-lockfile-alone-runs-no-browser', select([`${S}games/cylon/package-lock.json`]), 'NONE');
 check('cylon-build-tool-runs-nothing', select([`${S}games/cylon/tools/install-files.php`, `${S}games/cylon/.gitignore`, `${S}games/cylon/test/rules.test.ts`]), 'NONE');
 has('cylon-sources-run-the-shell-specs', select([`${S}games/cylon/src/rules.ts`]), ['home-eye.spec.ts', 'cylon-help.spec.ts', 'cylon-play.spec.ts', 'games-hub.spec.ts']);
@@ -80,7 +80,7 @@ has('built-output-runs-the-games-specs', select([`${S}games/crete/dist/main.js`]
 check('game-test-program-runs-no-browser-specs', select([`${S}games/crete/tsconfig.test.json`, `${S}games/tankity/tsconfig.test.json`]), 'NONE');
 check('kit-test-program-and-runner-run-no-browser-specs', select([`${S}games/_kit/tsconfig.test.json`, `${S}games/_kit/test.sh`]), 'NONE');
 check('games-unit-runner-runs-no-browser-specs', select([`${S}games/units.sh`]), 'NONE');
-check('kit-build-and-icon-tests-run-no-browser-specs', select([`${S}games/_kit/build/build.test.ts`, `${S}games/_kit/build/build.test.mjs`, `${S}games/_kit/build/icons.test.ts`]), 'NONE');
+check('kit-build-and-icon-tests-run-no-browser-specs', select([`${S}games/_kit/build/build.test.ts`, `${S}games/_kit/build/icons.test.ts`]), 'NONE');
 check('kit-build-tool-still-runs-everything', select([`${S}games/_kit/build/build.mjs`]), 'ALL');
 check('music-key-tool-runs-nothing', select([`${S}music/tools/siue-music`, `${S}music/tools/siue_music/answering.py`, `${S}music/tools/tests/test_x.py`, `${S}music/tools/requirements.txt`]), 'NONE');
 check('music-pages-still-run-everything', select([`${S}music/index.php`]), 'ALL');

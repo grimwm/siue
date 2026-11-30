@@ -53,7 +53,7 @@ const RULES: [RegExp, Selection | ((m: RegExpMatchArray) => string[])][] = [
   [new RegExp(`^${SITE}games/[^/]+/test/`), 'NONE'],
   [new RegExp(`^${SITE}games/[^/]+/tsconfig\\.test\\.json$`), 'NONE'], // type-checks the unit tests only
   [new RegExp(`^${SITE}games/_kit/(tsconfig\\.test\\.json|test\\.sh)$`), 'NONE'],
-  [new RegExp(`^${SITE}games/_kit/(README\\.md|test/|php/tests/|build/(build\\.test\\.(mjs|ts)|icons\\.mjs|icons\\.test\\.(mjs|ts)|fixture/))`), 'NONE'],
+  [new RegExp(`^${SITE}games/_kit/(README\\.md|test/|php/tests/|build/(build\\.test\\.ts|icons\\.mjs|icons\\.test\\.ts|fixture/))`), 'NONE'],
   // The score guard reaches a browser only as the copy each game commits in
   // its server/, and that copy selects its own game's specs. The rest of the
   // kit's PHP (install-core.php) writes every game's pages: ALL, below.

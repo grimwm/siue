@@ -1,5 +1,5 @@
 // The kit's Preact components in the DOM stub: the dialog's structure, focus
-// and dismissal; the button's blur, chip and click; the panel; the key chip.
+// and dismissal; the button's blur, chip and click; the key chip.
 import { test, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { h, render as preactRender } from 'preact';
@@ -13,14 +13,12 @@ installDocument();
 const ui = await importTsx<{
   dialog: typeof import('../ui/dialog.tsx');
   button: typeof import('../ui/button.tsx');
-  panel: typeof import('../ui/panel.tsx');
   chip: typeof import('../ui/key-chip.tsx');
 }>(import.meta.dirname, {
-  dialog: '../ui/dialog.tsx', button: '../ui/button.tsx', panel: '../ui/panel.tsx', chip: '../ui/key-chip.tsx',
+  dialog: '../ui/dialog.tsx', button: '../ui/button.tsx', chip: '../ui/key-chip.tsx',
 });
 const { Dialog } = ui.dialog;
 const { Button } = ui.button;
-const { Panel } = ui.panel;
 const { KeyChip } = ui.chip;
 
 /** The <kbd> chips under an element. */
@@ -354,19 +352,6 @@ test('a toggle button reports whether it is pressed', () => {
   assert.equal(byId(root, 't').getAttribute('aria-pressed'), 'true');
   render(h(Button, { id: 't', pressed: false, onClick() {} }, 'Sound'), root);
   assert.equal(byId(root, 't').getAttribute('aria-pressed'), 'false');
-});
-
-test('a panel is a section named by its heading', () => {
-  const root = mount();
-  render(h(Panel, { id: 'inv', class: 'panel', titleId: 'inv-h', title: 'Inventory', titleClass: 'ph' }, h('ul', { id: 'list' })), root);
-  const section = childEl(root);
-  assert.equal(section.localName, 'section');
-  assert.equal(section.className, 'panel');
-  assert.equal(section.id, 'inv');
-  assert.equal(byId(root, 'inv-h').className, 'ph');
-  assert.equal(section.getAttribute('aria-labelledby'), 'inv-h');
-  assert.equal(byId(root, 'inv-h').textContent, 'Inventory');
-  assert.ok(byId(root, 'list'));
 });
 
 test('a key chip shows its key, with the default class or the given one', () => {

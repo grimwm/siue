@@ -148,7 +148,7 @@ final class RoomGuardTest extends TestCase
         $env = ['TANKITY_ROOM_DB_MAX_MB' => '1'];
         [$st, $host] = $this->call('create', ['initials' => 'hst'], [], $env);
         $this->assertSame(200, $st, json_encode($host));
-        tankity_db()->prepare("INSERT INTO closed (code, reason, at, seats) VALUES ('PADD', 'x', 0, ?)")->execute([str_repeat('a', 1100000)]);
+        tankity_db()->prepare("INSERT INTO meta (k, v) VALUES ('PADD', ?)")->execute([str_repeat('a', 1100000)]);
         for ($i = 0; $i < 3; $i++) {
             [$st, $out] = $this->call('create', ['initials' => 'two'], ['REMOTE_ADDR' => '203.0.113.10'], $env);
             $this->assertSame([503, ['error' => 'The server is full. Try again later.']], [$st, $out]);

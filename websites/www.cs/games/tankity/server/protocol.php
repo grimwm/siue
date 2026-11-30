@@ -166,11 +166,10 @@ function room_snapshot(array $room, ?int $seat, int $since, ?int $have = null, b
             'plate' => (int) ($room['plate'][$seat] ?? 0),
             'armor' => room_muster_armor($room, $seat),
             'maxArmor' => room_max_armor($room, $seat),
-            // filed[seat]: a place (int), null (filed, no place), false (failed) or 'local' (fewer than two humans).
+            // filed[seat]: a place (int), null (filed, no place) or false (failed).
             'filed' => array_key_exists($seat, $room['filed'] ?? []) && (is_int($room['filed'][$seat]) || $room['filed'][$seat] === null),
             'filedRank' => is_int($room['filed'][$seat] ?? null) ? $room['filed'][$seat] : null,
             'filedFailed' => array_key_exists($seat, $room['filed'] ?? []) && $room['filed'][$seat] === false,
-            'filedLocal' => ($room['filed'][$seat] ?? null) === 'local',
         ];
         $out['csrf'] = $room['csrf'];
     }

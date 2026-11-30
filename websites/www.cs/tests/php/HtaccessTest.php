@@ -13,7 +13,7 @@ final class HtaccessTest extends TestCase
         foreach (['.htaccess', 'games/.htaccess'] as $f) {
             $text = (string) @file_get_contents("$root/$f");
             self::assertTrue(str_contains($text, '<FilesMatch "\.html$">')
-                && str_contains($text, 'Header set Cache-Control "no-cache"'), "$f-pages-revalidate" . ' :: ' . $f);
+                && str_contains($text, 'Header set Cache-Control "no-cache"'), "$f-pages-revalidate :: " . $f);
         }
     }
 }

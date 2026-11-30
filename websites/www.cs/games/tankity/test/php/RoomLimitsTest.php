@@ -63,14 +63,14 @@ final class RoomLimitsTest extends TestCase
     /** Grows the database past one megabyte with a row nothing reads. */
     private function fillDisk(): void
     {
-        tankity_db()->prepare("INSERT OR REPLACE INTO closed (code, reason, at, seats) VALUES ('PADD', 'pad', ?, ?)")
-            ->execute([time(), str_repeat('a', 1100000)]);
+        tankity_db()->prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('PADD', ?)")
+            ->execute([str_repeat('a', 1100000)]);
     }
 
     /** Frees the padding the way a sweep does: the rows go, the file stays as big. */
     private function emptyDisk(): void
     {
-        tankity_db()->exec("DELETE FROM closed WHERE code = 'PADD'");
+        tankity_db()->exec("DELETE FROM meta WHERE k = 'PADD'");
     }
 
     /** A lobby row grown past one megabyte, expired or live. */

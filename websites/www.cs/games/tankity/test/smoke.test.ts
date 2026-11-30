@@ -505,7 +505,7 @@ function scriptYou() {
   return {
     ammo: { shell: -1, buck: 1 },
     cash: 600, score: 0, lives: 3, fuel: 80, weapon: 'shell', nextUp: 3000,
-    seat: 0, shield: false, jammer: 0, bunker: 0, laststand: false, chutes: 0, plate: 0, armor: seatArmor, maxArmor: 100, filed: false, filedRank: null, filedFailed: false, filedLocal: false,
+    seat: 0, shield: false, jammer: 0, bunker: 0, laststand: false, chutes: 0, plate: 0, armor: seatArmor, maxArmor: 100, filed: false, filedRank: null, filedFailed: false,
   };
 }
 function playRoom(turn: number, events: object[]) {

@@ -72,10 +72,23 @@ function tankity_pick_dir(string $preferred, string $fallback, ?Closure $writabl
     return tankity_store()->pick($preferred, $fallback, $writable);
 }
 
+/* A data_dir setting's directory, claimed and holding the deny file: the
+   setting may name a folder under the web root, where the database would
+   otherwise be served. */
+function tankity_named_dir(string $dir): string
+{
+    $dir = tankity_claim_dir($dir, false);
+    if (!tankity_deny_http($dir)) {
+        tankity_refuse($dir, 'cannot hold its deny file (.htaccess)', 'fix its permissions, or set data_dir');
+    }
+    return $dir;
+}
+
 /* Where Tankity keeps its files. A data_dir setting (TANKITY_DATA_DIR, or
-   .config.yaml) is used exactly: created 0700 when missing, and an error when
-   it cannot be written, never a silent move elsewhere. Unset: games/tankity/data/
-   when PHP can write it, else /var/tmp/<username>-tankity/. */
+   .config.yaml) is used exactly: created 0700 when missing, given the deny
+   file, and an error when it cannot be written, never a silent move elsewhere.
+   Unset: games/tankity/data/ when PHP can write it, else
+   /var/tmp/<username>-tankity/. */
 function tankity_data_dir(): string
 {
     $set = trim((string) tankity_setting('TANKITY_DATA_DIR', 'data_dir', ''));
@@ -89,7 +102,7 @@ function tankity_data_dir(): string
     }
     try {
         if ($set !== '') {
-            return $claimed[$set] ??= tankity_claim_dir(rtrim($set, '/'), false);
+            return $claimed[$set] ??= tankity_named_dir(rtrim($set, '/'));
         }
         return $picked ??= tankity_pick_dir(dirname(__DIR__) . '/data', '/var/tmp/' . tankity_username() . '-tankity');
     } catch (TankityStorageRefused $e) {
@@ -144,8 +157,8 @@ function tankity_journal_mode(string $dir, ?string $mounts = null): string
    the sweep stay plain SQL; step 7 stores the address that hosts a room, so a
    hosting cap per address does too; step 8 stores each room's phase, last
    turn-moving act and turn time, so the per-address counts and the
-   sweep stay plain SQL too, and adds the tombstones of closed rooms
-   and the spent puzzles. A step's entry is SQL to run, or a
+   sweep stay plain SQL too, and adds the spent puzzles and a `closed` table;
+   step 9 drops `closed`, which nothing writes. A step's entry is SQL to run, or a
    Closure(PDO) for work SQL cannot do. */
 function tankity_schema_steps(): array
 {
@@ -198,7 +211,7 @@ function tankity_schema_steps(): array
             'ALTER TABLE rooms ADD COLUMN acted INTEGER NOT NULL DEFAULT 0',
             'ALTER TABLE rooms ADD COLUMN turn_secs INTEGER NOT NULL DEFAULT 120',
             'CREATE INDEX rooms_phase ON rooms (phase, expires)',
-            // Rooms closed to make space: who may hear why (hashed seat tokens), for 14 days.
+            // Dropped by step 9.
             'CREATE TABLE closed (code TEXT PRIMARY KEY, reason TEXT NOT NULL, at INTEGER NOT NULL, seats TEXT NOT NULL)',
             'CREATE INDEX closed_at ON closed (at)',
             // Spent puzzles, until their challenge would have expired anyway.
@@ -218,6 +231,9 @@ function tankity_schema_steps(): array
                         is_int($v['turnSecs'] ?? null) ? $v['turnSecs'] : 120, $code]);
                 }
             },
+        ],
+        9 => [
+            'DROP TABLE closed',
         ],
     ];
 }

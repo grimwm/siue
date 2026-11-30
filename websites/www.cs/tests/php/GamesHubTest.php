@@ -39,7 +39,7 @@ final class GamesHubTest extends TestCase
     /** the metadata.yaml parser: quoting, folded blocks, and its errors */
     public function testParseYaml(): void
     {
-        [$data, $err] = games_hub_parse_yaml(
+        [$data, $err] = kit_parse_yaml(
             "# comment\ntitle: The CIC\nkicker: \"Cylon: defense\" # note\nbutton: 'Go # now'\norder: 10\nhidden: false\n"
         );
         self::assertTrue($err === null, 'parse-ok');
@@ -48,18 +48,31 @@ final class GamesHubTest extends TestCase
         self::assertTrue(($data['button'] ?? null) === 'Go # now', 'parse-single-quoted-keeps-hash');
         self::assertTrue(($data['order'] ?? null) === '10', 'parse-int-stays-string');
 
-        [$data, $err] = games_hub_parse_yaml("description: >\n  First line\n  second line.\n\ntitle: X\n");
+        [$data, $err] = kit_parse_yaml("description: >\n  First line\n  second line.\n\ntitle: X\n");
         self::assertTrue($err === null && ($data['description'] ?? null) === 'First line second line.', 'parse-folded-block');
         self::assertTrue(($data['title'] ?? null) === 'X', 'parse-after-block');
 
-        [$data, $err] = games_hub_parse_yaml("title: A\ntitle: B\n");
+        [$data, $err] = kit_parse_yaml("title: A\ntitle: B\n");
         self::assertTrue($err !== null && str_contains($err, 'title'), 'parse-duplicate-key-error');
 
-        [$data, $err] = games_hub_parse_yaml("title A\n");
+        [$data, $err] = kit_parse_yaml("title A\n");
         self::assertTrue($err !== null && str_contains($err, 'line 1'), 'parse-missing-colon-error');
 
-        [$data, $err] = games_hub_parse_yaml("  title: A\n");
-        self::assertTrue($err !== null, 'parse-indented-key-error');
+        [$data, $err] = kit_parse_yaml("  title: A\n");
+        self::assertTrue($err === 'line 1: expected `key: value` starting at column 1', 'parse-indented-key-error');
+
+        [$data, $err] = kit_parse_yaml("title: \"A\" B\n");
+        self::assertTrue($err === 'line 1: unexpected text after the quoted `title`', 'parse-text-after-quote-error');
+
+        [$data, $err] = kit_parse_yaml("a: 1\nc: >\n  one\n  two\nd: z # note\n");
+        self::assertTrue($err === null && $data === ['a' => '1', 'c' => 'one two', 'd' => 'z'], 'parse-comment-tail');
+    }
+
+    /** the hub reads the kit's reader as a copy, since the kit is not on the host */
+    public function testTheHubsReaderIsTheKitsFile(): void
+    {
+        self::assertFileEquals(__DIR__ . '/../../games/_kit/php/yaml.php', __DIR__ . '/../../games/hub-yaml.php',
+            'games/hub-yaml.php is stale: cp games/_kit/php/yaml.php games/hub-yaml.php');
     }
 
     /** a play file that is not there is an error */
@@ -263,7 +276,7 @@ final class GamesHubTest extends TestCase
     public function testRepoGames(): void
     {
         $real = games_hub_list(__DIR__ . '/../../games');
-        self::assertTrue($real['errors'] === [], 'repo-games-no-errors' . ' :: ' . json_encode($real['errors']));
+        self::assertTrue($real['errors'] === [], 'repo-games-no-errors :: ' . json_encode($real['errors']));
         $realIds = array_column($real['games'], 'id');
         sort($realIds);
         self::assertTrue($realIds === ['crete', 'cylon', 'tankity'], 'repo-games-all-listed');

@@ -166,7 +166,7 @@ final class RoomFilingTest extends TestCase
         return $room;
     }
 
-    public function testAOneHumanMatchFilesNothingAndIsMarkedLocal(): void
+    public function testAOneHumanMatchFilesNothing(): void
     {
         $room = $this->alone();
         $this->assertSame(1, $room['startHumans']);
@@ -176,25 +176,23 @@ final class RoomFilingTest extends TestCase
         foreach (BOARD_LEVELS as $level) {
             $this->assertSame([], board_top($level, 10), "nothing on the $level board");
         }
-        $this->assertSame('local', $room['filed'][0]);
+        $this->assertSame([], $room['filed']);
         $you = room_snapshot($room, 0, 0)['you'];
-        $this->assertTrue($you['filedLocal'], 'the browser is told to keep it');
         $this->assertFalse($you['filed'], 'not filed online');
         $this->assertNull($you['filedRank']);
         $this->assertFalse($you['filedFailed']);
+        $this->assertArrayNotHasKey('filedLocal', $you);
         $this->assertSame(4200, $you['score']);
-        room_file_seat($room, 0);
-        $this->assertSame('local', $room['filed'][0], 'still once per match');
     }
 
-    public function testATwoHumanMatchFilesBothOnlineAndNeitherLocally(): void
+    public function testATwoHumanMatchFilesBothOnline(): void
     {
         $room = $this->duel();
         $events = [];
         room_end_round($room, $events);
         $this->assertCount(2, board_top('normal', 10));
         foreach ([0, 1] as $seat) {
-            $this->assertFalse(room_snapshot($room, $seat, 0)['you']['filedLocal']);
+            $this->assertTrue(room_snapshot($room, $seat, 0)['you']['filed']);
         }
     }
 
@@ -210,7 +208,6 @@ final class RoomFilingTest extends TestCase
         room_end_round($room, $events);
         $this->assertSame(0, $room['winner']);
         $this->assertSame(['WIN'], array_column(board_top('normal', 10), 'initials'), 'started with two humans: it counts');
-        $this->assertFalse(room_snapshot($room, 0, 0)['you']['filedLocal']);
     }
 
     public function testEachMatchHasItsOwnId(): void

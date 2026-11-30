@@ -7,72 +7,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 declare(strict_types=1);
+require_once __DIR__ . '/hub-yaml.php'; // kit_parse_yaml: the hub's copy of games/_kit/php/yaml.php
 
 const GAMES_HUB_KEYS = ['title', 'kicker', 'description', 'button', 'play', 'start', 'order', 'hidden', 'image', 'short_name', 'theme_color', 'background_color', 'accent_color', 'screenshot', 'preview', 'video', 'genre'];
 const GAMES_HUB_DEFAULT_ORDER = 100;
 const GAMES_HUB_DEFAULT_COLOR = '#0c0e12';
 const GAMES_HUB_DEFAULT_ACCENT = '#ff4d4d';
-
-/**
- * Parses the YAML subset metadata.yaml uses: top-level `key: value` lines,
- * `#` comments, single- or double-quoted scalars, and `key: >` folded blocks
- * (indented lines joined with spaces). Every value comes back as a string.
- * The server has no yaml extension, hence this reader.
- *
- * @return array{0: array<string, string>, 1: ?string} [data, error]
- */
-function games_hub_parse_yaml(string $text): array
-{
-    $data = [];
-    $lines = preg_split('/\r\n|\r|\n/', $text);
-    $count = count($lines);
-    for ($i = 0; $i < $count; $i++) {
-        $line = $lines[$i];
-        $trimmed = trim($line);
-        if ($trimmed === '' || $trimmed[0] === '#') {
-            continue;
-        }
-        $num = $i + 1;
-        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$/', rtrim($line), $m)) {
-            return [[], "line $num: expected `key: value` starting at column 1"];
-        }
-        $key = $m[1];
-        if (array_key_exists($key, $data)) {
-            return [[], "line $num: `$key` appears twice"];
-        }
-        $raw = trim($m[2] ?? '');
-
-        if ($raw === '>' || $raw === '>-') {
-            $parts = [];
-            while ($i + 1 < $count && ($lines[$i + 1] === '' || preg_match('/^\s/', $lines[$i + 1]))) {
-                $i++;
-                if (trim($lines[$i]) !== '') {
-                    $parts[] = trim($lines[$i]);
-                }
-            }
-            $data[$key] = implode(' ', $parts);
-            continue;
-        }
-
-        $quote = $raw[0] ?? '';
-        if ($quote === '"' || $quote === "'") {
-            $end = strpos($raw, $quote, 1);
-            if ($end === false) {
-                return [[], "line $num: `$key` has an unclosed $quote"];
-            }
-            $rest = trim(substr($raw, $end + 1));
-            if ($rest !== '' && $rest[0] !== '#') {
-                return [[], "line $num: unexpected text after the quoted `$key`"];
-            }
-            $data[$key] = substr($raw, 1, $end - 1);
-            continue;
-        }
-
-        $cut = strpos($raw, ' #');
-        $data[$key] = $cut === false ? $raw : rtrim(substr($raw, 0, $cut));
-    }
-    return [$data, null];
-}
 
 /* A relative path inside a game folder: no scheme, no leading slash, no
    . or .. segments. */
@@ -270,7 +210,7 @@ function games_hub_list(string $root): array
             $errors[] = ['id' => $id, 'error' => 'metadata.yaml is not readable'];
             continue;
         }
-        [$meta, $err] = games_hub_parse_yaml($text);
+        [$meta, $err] = kit_parse_yaml($text);
         if ($err === null) {
             [$card, $err] = games_hub_card($id, $meta, $dir);
         }

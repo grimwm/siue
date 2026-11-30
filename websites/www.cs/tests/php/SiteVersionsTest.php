@@ -66,7 +66,7 @@ final class SiteVersionsTest extends TestCase
     public function testCheckModeFindsStale(): void
     {
         [$stale, $problems] = site_versions_sync($this->tmp, false);
-        self::assertTrue($stale === true && $problems === [], 'check-finds-stale' . ' :: ' . json_encode([$stale, $problems]));
+        self::assertTrue($stale === true && $problems === [], 'check-finds-stale :: ' . json_encode([$stale, $problems]));
         self::assertTrue($this->read('index.html') === $this->page, 'check-writes-nothing');
     }
 
@@ -84,7 +84,7 @@ final class SiteVersionsTest extends TestCase
         self::assertTrue(str_contains($html, "import('./games/cylon/dist/main.js?v={$this->v('games/cylon/dist/main.js')}')"), 'cylon-js-version');
         self::assertTrue(str_contains($html, "href=\"games/cylon/dist/kit.css?v={$this->v('games/cylon/dist/kit.css')}\""), 'cylon-kit-css-version');
         [$stale, $problems] = site_versions_sync($this->tmp, false);
-        self::assertTrue($stale === false && $problems === [], 'converges-in-one-run' . ' :: ' . json_encode([$stale, $problems]));
+        self::assertTrue($stale === false && $problems === [], 'converges-in-one-run :: ' . json_encode([$stale, $problems]));
         self::assertTrue(preg_replace('/\?v=[0-9a-f]+/', '?v=X', $html) === preg_replace('/\?v=old/', '?v=X', $this->page), 'rewrite-touches-only-versions');
     }
 
@@ -120,7 +120,7 @@ final class SiteVersionsTest extends TestCase
         foreach ($cases as $name => [$broken, $expect]) {
             file_put_contents("$this->tmp/index.html", $broken);
             [$stale, $problems] = site_versions_sync($this->tmp, true);
-            self::assertTrue($stale === false && in_array($expect, $problems, true) && $this->read('index.html') === $broken, "bad-reference-fails: $name" . ' :: ' . json_encode($problems));
+            self::assertTrue($stale === false && in_array($expect, $problems, true) && $this->read('index.html') === $broken, "bad-reference-fails: $name :: " . json_encode($problems));
         }
     }
 
@@ -131,7 +131,7 @@ final class SiteVersionsTest extends TestCase
         $now = $this->read('index.html');
         file_put_contents("$this->tmp/games/cylon/css/extra.css", ".x{}\n");
         [$stale, $problems] = site_versions_sync($this->tmp, true);
-        self::assertTrue($stale === false && in_array('games/cylon/css/extra.css is not in SITE_VERSIONS_REFS, so index.html would not link it', $problems, true) && $this->read('index.html') === $now, 'an-unlinked-stylesheet-fails' . ' :: ' . json_encode($problems));
+        self::assertTrue($stale === false && in_array('games/cylon/css/extra.css is not in SITE_VERSIONS_REFS, so index.html would not link it', $problems, true) && $this->read('index.html') === $now, 'an-unlinked-stylesheet-fails :: ' . json_encode($problems));
     }
 
     /** a file the page references that cannot be read is reported */
@@ -140,13 +140,13 @@ final class SiteVersionsTest extends TestCase
         site_versions_sync($this->tmp, true);
         unlink("$this->tmp/main.js");
         [, $problems] = site_versions_sync($this->tmp, false);
-        self::assertTrue($problems === ['index.html references main.js, which is not readable'], 'unreadable-file-fails' . ' :: ' . json_encode($problems));
+        self::assertTrue($problems === ['index.html references main.js, which is not readable'], 'unreadable-file-fails :: ' . json_encode($problems));
     }
 
     /** the repository's own page is in sync (build the games, then run php tools/site-versions.php) */
     public function testRepoPageInSync(): void
     {
         [$stale, $problems] = site_versions_sync(dirname(__DIR__, 2), false);
-        self::assertTrue($stale === false && $problems === [], 'repo-page-in-sync' . ' :: ' . json_encode([$stale, $problems]));
+        self::assertTrue($stale === false && $problems === [], 'repo-page-in-sync :: ' . json_encode([$stale, $problems]));
     }
 }

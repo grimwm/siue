@@ -97,6 +97,30 @@ final class ScoreGuardTest extends TestCase
         ScoreGuard::validateConfig($config);
     }
 
+    public function testAGameWithoutARunStoreNeedsNoRunKeysAndCannotStartRuns(): void
+    {
+        $config = array_diff_key(self::CONFIG, array_flip(ScoreGuard::RUN_KEYS));
+        $c = ScoreGuard::validateConfig($config + ['runTtlSec' => 'ignored'], false);
+        $this->assertSame(array_values(array_diff(ScoreGuard::CONFIG_KEYS, ScoreGuard::RUN_KEYS)), array_keys($c));
+        $guard = new ScoreGuard($c, 'X-T', 'salt', ['HTTP_HOST' => 'game.test', 'REMOTE_ADDR' => self::IP], [], null);
+        $this->assertTrue($guard->isBlocked('ass'));
+        $this->assertSame(24, strlen($guard->clientKey()));
+        foreach ([fn() => $guard->startRun(), fn() => $guard->consumeRun(str_repeat('a', 32)), fn() => $guard->rateTake('room', 5)] as $call) {
+            try {
+                $call();
+                $this->fail('a guard with no run store took a run or a rate slot');
+            } catch (LogicException $e) {
+                $this->assertSame('this guard keeps no run store', $e->getMessage());
+            }
+        }
+    }
+
+    public function testConfigWithoutRunKeysIsRefusedForAGameThatKeepsRuns(): void
+    {
+        $this->expectExceptionMessage('missing config keys: runTtlSec, startsPerHour, scoresPerHour');
+        ScoreGuard::validateConfig(array_diff_key(self::CONFIG, array_flip(ScoreGuard::RUN_KEYS)));
+    }
+
     public function testInitialsAreThreeLettersInEitherCase(): void
     {
         $this->assertSame('ABC', ScoreGuard::initials('abc'));

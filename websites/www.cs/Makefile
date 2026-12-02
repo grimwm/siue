@@ -53,6 +53,7 @@ live-url: ## Print the live site's URL
 
 url: ## Print the local docker copy's URL (its port is ephemeral)
 	@if port=$$($(COMPOSE) port www-cs-nginx 80 2>/dev/null) && [ -n "$$port" ]; then \
+		case $$port in *:*) ;; *) port=127.0.0.1:$$port ;; esac; \
 		echo "http://$$port/"; \
 	else \
 		echo "the local docker copy is not running (make up)" >&2; exit 1; \
@@ -63,6 +64,9 @@ parity: ## Check docker PHP against the server's modules and ini
 
 ##@ Tests
 test: ## Run all unit suites (needs make up; see README)
+	@for tool in node npm php composer curl; do \
+		command -v $$tool >/dev/null || { echo "make test needs $$tool on the PATH (see Prerequisites in the README)" >&2; exit 1; }; \
+	done
 	cd tests/e2e && npm ci --silent && node_modules/.bin/tsc -p tsconfig.json
 	node tests/e2e/select-test.ts
 	node tests/e2e/shard-test.ts

@@ -52,9 +52,9 @@ Open course materials may be placed here from time-to-time as well.
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| Docker with Compose v2 | any recent | the local site (`make up`); `make test` runs some suites inside the PHP container |
-| PHP CLI | 8.4 | host-side tests and generators. CI runs 8.4, and the container (and the server) run PHP 8.4 (`websites/www.cs/docker/expected-php-version.txt`); PHPUnit 12 needs 8.3 or newer |
-| Composer | 2 | PHPUnit (dev only), installed by `make test` into `websites/www.cs/vendor/` |
+| Docker with Compose v2, or podman with podman-compose behind the `docker` command | any recent | the local site (`make up`); `make test` runs some suites inside the PHP container |
+| PHP CLI | 8.4 | host-side tests and generators. CI runs 8.4, and the container (and the server) run PHP 8.4 (`websites/www.cs/docker/expected-php-version.txt`); PHPUnit 12 needs 8.3 or newer. No host suite needs the `posix` extension |
+| Composer | 2 | PHPUnit (dev only), installed by `make test` into `websites/www.cs/vendor/`; `make test` stops at once with a message when a tool it needs is missing |
 | Node | 24 (CI's version) | TypeScript builds, the JavaScript unit suites, the browser suite |
 | npm | the one shipped with Node | `npm ci` in the site, `games/` and `tests/e2e/` (run by the make targets) |
 | Google Chrome | current | the Playwright suite uses the installed Chrome (`channel: 'chrome'`) |

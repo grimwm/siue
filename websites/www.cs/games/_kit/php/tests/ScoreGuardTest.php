@@ -392,7 +392,7 @@ final class ScoreGuardTest extends TestCase
     {
         $this->assertSame(['dir' => 0700, 'file' => 0600, 'sharedDir' => 0700, 'sharedFile' => 0600], StoreModes::modes(true));
         $this->assertSame(['dir' => 0700, 'file' => 0600, 'sharedDir' => 0777, 'sharedFile' => 0666], StoreModes::modes(false));
-        $this->assertSame(StoreModes::modes(posix_geteuid() === getmyuid()), StoreModes::modes());
+        $this->assertSame(StoreModes::modes(!function_exists('posix_geteuid') || posix_geteuid() === getmyuid()), StoreModes::modes());
     }
 
     public function testTheStoreTakesThePrivateFileMode(): void

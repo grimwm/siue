@@ -655,7 +655,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (options.plan) {
     log(planLine(options));
   } else if (!token && save === null) {
-    log('no CRETE_BANK_VERIFIER_TOKEN; skipping (it comes from the bank-verifier field of the "Crete Config" item in 1Password)');
+    log('no CRETE_BANK_VERIFIER_TOKEN; skipping (it comes from the bank-verifier field of the "Crete Config" item in HashiCorp Vault)');
     if (options.status) code = 1;
   } else if (!url && (save === null || token)) {
     log('the bank\'s URL must be HTTPS; nothing made');

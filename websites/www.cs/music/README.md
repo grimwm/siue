@@ -168,17 +168,17 @@ studio shows the takes, the minutes of singing left each way, and the quality Sa
 
 ### Limits
 
-| Limit | Studio | With the allowance |
-| --- | --- | --- |
-| Stored (drafts as stored, sealed notes with hums, and vocal takes) | 25 MB (26,214,400 bytes) | 100 MB (104,857,600 bytes) |
-| One draft request (the AI's publish) | 262,208 bytes | 8 MB |
-| One editor save (`save-draft.php`: the score and its new vocal takes) | 26,542,080 bytes | the same |
-| One vocal take | 15 minutes, decoding to at most `max_take_decoded_mb` (200 MiB) | the same |
-| `score.json` | 262,144 bytes, 20,000 notes, 16 lanes | the same |
-| One sealed note | 1,048,576 bytes | 2,097,152 bytes |
-| Notes kept | 2,000 | 2,000 |
-| Drafts kept per piece | the newest 20 | the newest 20 |
-| Active AI keys | 10, each 60 requests a minute | the same |
+| Limit                                                                 | Studio                                                          | With the allowance         |
+| --------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------- |
+| Stored (drafts as stored, sealed notes with hums, and vocal takes)    | 25 MB (26,214,400 bytes)                                        | 100 MB (104,857,600 bytes) |
+| One draft request (the AI's publish)                                  | 262,208 bytes                                                   | 8 MB                       |
+| One editor save (`save-draft.php`: the score and its new vocal takes) | 26,542,080 bytes                                                | the same                   |
+| One vocal take                                                        | 15 minutes, decoding to at most `max_take_decoded_mb` (200 MiB) | the same                   |
+| `score.json`                                                          | 262,144 bytes, 20,000 notes, 16 lanes                           | the same                   |
+| One sealed note                                                       | 1,048,576 bytes                                                 | 2,097,152 bytes            |
+| Notes kept                                                            | 2,000                                                           | 2,000                      |
+| Drafts kept per piece                                                 | the newest 20                                                   | the newest 20              |
+| Active AI keys                                                        | 10, each 60 requests a minute                                   | the same                   |
 
 Every studio without the allowance also shares one pool: 20 GiB (21,474,836,480 bytes) in all by default, and
 at most 500 accounts (`max_shared_mb` and `max_accounts` in the configuration; raise either at any time, with no
@@ -389,7 +389,7 @@ off until you make your notes key under Your notes.", and the notes panel shows 
   session id). The passphrase and the locked keyring are never stored. A page that
   finds the tag or the keyring changed forgets it and asks again: Sign out, Sign
   out everywhere, a sign-in that ended (7 days idle, 30 days at most) and `make
-  music-rotate` all do that. A lost sign-in on the page forgets it at once; a
+music-rotate` all do that. A lost sign-in on the page forgets it at once; a
   failed connection keeps it for the next visit. Any page on www.cs, which serves
   every user's pages from one origin, could use (never read) those keys while they
   are remembered, as it could the outbox.
@@ -416,15 +416,16 @@ drafts, like an undo history: its oldest rolls off, and other pieces are never t
 ## The owner's key tool
 
 Every `make music-*` step in this README is owner-only: it needs this repository, the owner's
-1Password and the owner's API keys, which studio people do not have. These steps live only in
+HashiCorp Vault copy of the SIUE items and the owner's API keys, which studio people do not have. These steps live only in
 this README, never on the page: every studio, the owner's included, sees the same Connect Your AI
 panel and messages, which point at what the page offers (uv, AI keys and pairing on Your studio,
 Forgot your passphrase?, or a reload).
 
-`music/tools/siue-music` keeps the notes keys in 1Password (vault `SIUE`, or
-`$OP_VAULT`; the `op` CLI must be 2.25 or newer) and a working copy in
-`~/.config/siue/music.json` (folder 0700, file 0600). Secrets reach `op` on
-standard input and are never printed.
+`music/tools/siue-music` reads the notes keys and API keys from HashiCorp Vault
+(`secret/1password/siue/`, matched by custom_metadata title) and keeps a working copy in
+`~/.config/siue/music.json` (folder 0700, file 0600). Set `VAULT_TOKEN`, or the AppRole
+and Cloudflare Access variables. Creating, retitling or archiving items needs a Vault
+token with write access; those commands stop with a TODO until that exists. Values are never printed.
 
 - `make music-setup` is the one command that gets everything started; run it again any time, it skips what is done. It checks `op` is installed and signed in; for each API key not yet saved (and any saved under the wrong name, or revoked) it opens the hub's API key page with the label and boxes filled in, asks you to press Create and paste the key (not echoed), and saves it to 1Password; makes the notes key if 1Password has none (adopts the current one it holds); uploads the locked keyring with its fingerprints unless the server already holds exactly this computer's current and previous keys, then reads the fingerprints back to check the server's current key is yours. It refuses to make a key while the server holds a keyring this computer cannot open (to start over on purpose, press Remove the notes key under Music notes key on the admin hub, then run it again). It touches no git, builds nothing and asks no question; it ends by naming the workroom address to open. It makes the tool's virtualenv when missing or broken.
 - `make music-status` prints the current notes key in 1Password, in this computer's cache and on the server (it asks the server, so it needs the network), whether they match (exit 3 when they differ or the server cannot be asked), whether each saved API key still works and has the right permission, and ends with a "What's left" checklist (done or not): key in 1Password, key in the cache, both API keys saved, the server's current key is yours. It ends with `Next: make music-setup` while anything is missing and says setup is complete otherwise. The "Notes key on the server" line is the one the admin hub shows as "Music notes key" (`https://www.cs.siue.edu/~wgrim/admin/`).
@@ -466,17 +467,17 @@ thing to install.
 
 Tools (each within the AI key's permissions, which the server enforces from the key):
 
-| Tool | What it does |
-| --- | --- |
-| `studio_status` | The studio's address, the key's label and permissions, the pairing code, whether it is paired, and the next step to tell the person. |
-| `list_pieces` | The studio's pieces with their project, kind and draft versions. |
-| `read_score(piece, version?)` | A draft's `score.json` (the newest when no version) and its page. |
-| `list_instruments()` | The instruments a lane may use, in the picker's order, from the site's `library/library.json`: name, category, normal and expert range, clef, written transposition, General MIDI program, drum pieces and any stand-in note. Needs no key. |
-| `publish_draft(score)` | Checks the score as the page does (the glossary built into the wheel, the site's `library/library.json`) and publishes it as draft `score.draft` of `score.piece.id`; a published version is never replaced. |
-| `delete_draft(piece, version)`, `delete_piece(piece)` | Delete one draft, or every draft of a piece (`drafts:delete`). |
-| `read_new_notes(limit?)` | Downloads the waiting notes sealed to this AI, checks their length and SHA-256, opens them here and saves them in the notes folder; marks none. Same note shape as the owner's `pick_up_notes`. |
-| `mark_notes_picked_up(note_ids)` | Marks those notes picked up. |
-| `wait_for_notes(timeout_seconds, poll_seconds?)` | Asks every `poll_seconds` (default `SIUE_MUSIC_POLL_SECONDS`, else 10; never under 2) and answers as soon as a note waits that this computer has not opened, or at the timeout (at most 3600 s). |
+| Tool                                                  | What it does                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio_status`                                       | The studio's address, the key's label and permissions, the pairing code, whether it is paired, and the next step to tell the person.                                                                                                        |
+| `list_pieces`                                         | The studio's pieces with their project, kind and draft versions.                                                                                                                                                                            |
+| `read_score(piece, version?)`                         | A draft's `score.json` (the newest when no version) and its page.                                                                                                                                                                           |
+| `list_instruments()`                                  | The instruments a lane may use, in the picker's order, from the site's `library/library.json`: name, category, normal and expert range, clef, written transposition, General MIDI program, drum pieces and any stand-in note. Needs no key. |
+| `publish_draft(score)`                                | Checks the score as the page does (the glossary built into the wheel, the site's `library/library.json`) and publishes it as draft `score.draft` of `score.piece.id`; a published version is never replaced.                                |
+| `delete_draft(piece, version)`, `delete_piece(piece)` | Delete one draft, or every draft of a piece (`drafts:delete`).                                                                                                                                                                              |
+| `read_new_notes(limit?)`                              | Downloads the waiting notes sealed to this AI, checks their length and SHA-256, opens them here and saves them in the notes folder; marks none. Same note shape as the owner's `pick_up_notes`.                                             |
+| `mark_notes_picked_up(note_ids)`                      | Marks those notes picked up.                                                                                                                                                                                                                |
+| `wait_for_notes(timeout_seconds, poll_seconds?)`      | Asks every `poll_seconds` (default `SIUE_MUSIC_POLL_SECONDS`, else 10; never under 2) and answers as soon as a note waits that this computer has not opened, or at the timeout (at most 3600 s).                                            |
 
 No tool deletes a note; the person does that on the pages.
 
@@ -497,31 +498,31 @@ it (uv cannot check a hash given with `--from`; the page's SHA-256 is for people
 `siue-music owner-mcp` (`siue-music-owner`) is the owner's MCP server for this repository. The app starts it
 on the owner's computer over stdio; it uses the key tool above, so keys, sealing and refusals are those of
 `make music-publish`, `make music-delete` and `make music-pickup`, the private notes key comes from
-1Password through `op`, and no answer carries a key. It is built on the official MCP
+HashiCorp Vault, and no answer carries a key. It is built on the official MCP
 Python SDK (`mcp`, pinned in `tools/requirements-mcp.in`), installed into
 `music/tools/.venv` from the hashed lock (see Locked packages).
 
 - `make music-mcp-setup` installs the SDK into the virtualenv (making it when needed)
   and prints the commands to connect: the `claude mcp add --scope user siue-music-owner ...` line for
   Claude Code and the JSON block for Claude Desktop's `claude_desktop_config.json`,
-  with this checkout's absolute paths, `SIUE_MUSIC_BASE` (the server address), and
-  `SIUE_OP` (op's full path, since an app started from the dock has no shell PATH).
-  It talks to neither the server nor 1Password. Before it, run `make music-setup` once.
+  with this checkout's absolute paths and `SIUE_MUSIC_BASE` (the server address).
+  Vault credentials stay in the person's environment, not in the app config.
+  It talks to neither the server nor Vault. Before it, run `make music-setup` once.
 - `make music-mcp` runs the server by hand (it waits for JSON-RPC on standard input).
 - A keyring that `make music-rotate` uploads holds no paired AI key, so a paired studio AI says "not paired"
   until the owner pairs it again on Your studio.
 
 Tools:
 
-| Tool | What it does |
-| --- | --- |
-| `list_pieces` | The drafts published on the server (GET `api/drafts.php`, with the `music-publish` key) and the local drafts in `music/pieces` with their files. |
-| `read_score(piece, version?)` | A local draft's `score.json` (newest when no version), its path, and what publish would refuse in it. |
-| `publish_draft(piece, version?)` | `make music-publish`: the same checks and refusals. |
-| `delete_draft(piece, version)` | `make music-delete`: deletes that one published draft from the server with the `music-publish` key's `drafts:delete` permission (publish keys have it); the files in `music/pieces` stay. The piece id and version are checked first; a key without the permission is told to run `make music-setup`, and a draft the server does not hold is named. |
-| `pick_up_notes` | `make music-pickup`: downloads, opens, saves, then marks each note picked up. Answers each note's kind, piece, draft, span, bars, lane, text, reaction, energy curve, transcript, and the paths of its recording, `transcript.txt` and `motif.mid`. |
-| `read_notes(limit?, piece?)` | The notes already in the notes folder, newest first, in the same shape. |
-| `wait_for_notes(timeout_seconds, poll_seconds?)` | Lists the waiting notes every `poll_seconds` (default `SIUE_MUSIC_POLL_SECONDS`, else `poll_seconds` in `music-config.json`, else 10; never under 2) and answers as soon as one waits, or at the timeout (at most 3600 s). It only lists; it reports each empty poll as MCP progress when the app asks for progress. |
+| Tool                                             | What it does                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_pieces`                                    | The drafts published on the server (GET `api/drafts.php`, with the `music-publish` key) and the local drafts in `music/pieces` with their files.                                                                                                                                                                                                     |
+| `read_score(piece, version?)`                    | A local draft's `score.json` (newest when no version), its path, and what publish would refuse in it.                                                                                                                                                                                                                                                |
+| `publish_draft(piece, version?)`                 | `make music-publish`: the same checks and refusals.                                                                                                                                                                                                                                                                                                  |
+| `delete_draft(piece, version)`                   | `make music-delete`: deletes that one published draft from the server with the `music-publish` key's `drafts:delete` permission (publish keys have it); the files in `music/pieces` stay. The piece id and version are checked first; a key without the permission is told to run `make music-setup`, and a draft the server does not hold is named. |
+| `pick_up_notes`                                  | `make music-pickup`: downloads, opens, saves, then marks each note picked up. Answers each note's kind, piece, draft, span, bars, lane, text, reaction, energy curve, transcript, and the paths of its recording, `transcript.txt` and `motif.mid`.                                                                                                  |
+| `read_notes(limit?, piece?)`                     | The notes already in the notes folder, newest first, in the same shape.                                                                                                                                                                                                                                                                              |
+| `wait_for_notes(timeout_seconds, poll_seconds?)` | Lists the waiting notes every `poll_seconds` (default `SIUE_MUSIC_POLL_SECONDS`, else `poll_seconds` in `music-config.json`, else 10; never under 2) and answers as soon as one waits, or at the timeout (at most 3600 s). It only lists; it reports each empty poll as MCP progress when the app asks for progress.                                 |
 
 `delete_draft` is the only delete: the AI cannot delete notes, which the owner deletes
 on the workroom pages.
@@ -586,8 +587,8 @@ committed TEST keyring (`games/workroom/test/fixtures/test-key.json`) with its
 fingerprints through `music/api/keyring.php`, unlocks it in the shipped page with
 the TEST passphrase, records with Chrome's fake microphone, pins a typed note,
 picks it up with `siue-music pickup` from a temporary config folder whose cache
-holds the TEST key, with the tool's 1Password stand-in
-(`music/tools/tests/fake_op.py`), so the run never touches the owner's 1Password or
+holds the TEST key, with the tool's Vault stand-in file
+(`SIUE_VAULT_STORE`), so the run never touches the owner's Vault or
 cache (it needs the tool's virtualenv, which `make music-setup` also makes), reads
 and deletes it on a second, phone-sized device, finds a composer asking for the
 unlock first, hums, reacts, draws the energy, and sends a note made offline once
@@ -612,29 +613,29 @@ SHA-256 in `music/dist/release.json`.
 
 The page refuses any other `schema` value with: "This draft uses score schema N, which this page does not know. Reload the page; if it still says so, the page needs an update." Every `music/pieces/*/v*/score.json` is validated by `games/workroom/test/committed-drafts.test.ts`.
 
-| Field | Type and rule |
-| --- | --- |
-| `schema` | `1` |
-| `kind` | `music` or `sound`. A `sound` piece is a sound effect or an ambience |
-| `project` | `{ id, name }`; `id` matches `^[a-z0-9][a-z0-9-]{0,47}$`; `name` 1–80 chars. Every piece belongs to one project |
-| `piece` | `{ id, title }`; `id` matches `^[a-z0-9][a-z0-9-]{0,47}$`; `title` 1–120 chars |
-| `draft` | integer ≥ 1 (the draft version) |
-| `made` | ISO 8601 UTC string ending in `Z` |
-| `duration` | seconds, > 0; for `sound`, ≥ 0.05 |
-| `bars` | `music`: integer ≥ 1, the last bar number (bars count from 1). `sound`: absent |
-| `tempo` | `music`: ≥ 1 of `{ bar, bpm, beats, unit }`; first `bar` is 1; bars strictly increasing and ≤ `bars`; `bpm` > 0 counts `unit` notes per minute; `beats` integer 1–16; `unit` one of 1, 2, 4, 8, 16. `sound`: absent |
-| `sections` | `music`: ≥ 1 of `{ id, name, from_bar, to_bar, color }`; contiguous: the first starts at bar 1, each starts one bar after the previous ends, the last ends at `bars`; `name` is plain words, 1–60 chars. `sound`: ≥ 0 named moments `{ id, name, from, to, color }` in seconds; `0 ≤ from < to ≤ duration`, in time order, none overlapping the one before; `name` 1–60 chars; sections of either kind have unique ids |
-| `lanes` | ≥ 1 of `{ id, name, family, icon, color, sound? }` (for a sound piece the lanes are its layers); unique ids; `family` and `icon` each one of `strings`, `brass`, `woodwinds`, `percussion`, `choir`, `keys`, `synth`, `harp`, `bells`, `impact`, `whoosh`, `ambience`, `voice`, `electronic`, `foley`, `ui`; either kind may use any family; `sound`, optional, is `{ instrument, gain_db, attack, release }`: `instrument` an id in `music/library/library.json` (the tool checks it; the page checks only the id format when it parses, and the renderer refuses an id the fetched library lacks), `gain_db` −40 to 20, `attack` 0–10 and `release` 0–20 seconds |
-| `mix` | optional `{ style: "lofi", loudness }`; `loudness` −30 to −10 (LUFS). A score is **renderable** when every lane has `sound` and `mix` is present: the page plays it from the sample library, so it needs no audio file |
-| `characters` | ≥ 0 of `{ id, name, color }`; unique ids; `name` 1–60 chars. The page has no built-in characters or colours |
-| `motifs` | `{ id, character, spans: [{ lane, from, to }] }`; `character` is the `id` of an entry of `characters` (the motif takes that character's colour); `from` < `to` seconds within `[0, duration]`; `lane` names a lane |
-| `notes` | ≥ 0 of `{ lane, start, length, pitch, velocity, motif }` (a sound piece may have none, and then has no Piano roll); `start` ≥ 0 and `start + length` ≤ `duration` (seconds), `length` > 0; `pitch` MIDI integer 0–127; `velocity` integer 1–127; `motif` a motif id or `null` |
-| `energy` | ≥ 2 points `[seconds, value]`; times strictly increasing, first 0, last `duration`; values in [0, 1] |
-| `glossary` | `{ term, from, to }`; `term` is a page glossary id (an `id` in `games/workroom/src/glossary.json`, the glossary's one source; the page and the tool both read it); `0 ≤ from < to ≤ duration`, `to - from` ≤ 15 |
-| `audio` | ≥ 1 of `{ file, type }` (an empty list only for a renderable score); `file` is `audio.webm` (type `audio/webm; codecs=opus`) or `audio.m4a` (type `audio/mp4; codecs=mp4a.40.2`) |
-| `spectrogram` | required unless the score is renderable; `{ file: "spectrogram.png", low_hz, high_hz, scale }`; 0 < `low_hz` < `high_hz`; `scale` `log` or `linear` |
-| `musicxml` | `music`: `"score.musicxml"`, required; each lane is the MusicXML part whose `id` equals the lane id. `sound`: absent, or `"score.musicxml"` (a sound piece never shows Sheet music) |
-| `changes` | `music`: `{ from_bar, to_bar, lane, text, answers }` with `1 ≤ from_bar ≤ to_bar ≤ bars`. `sound`: `{ from, to, lane, text, answers }` with `0 ≤ from < to ≤ duration` seconds. Both: `lane` a lane id or `null`; `text` 1–500 chars; `answers` a list of note ids (32 hex) |
+| Field         | Type and rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schema`      | `1`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `kind`        | `music` or `sound`. A `sound` piece is a sound effect or an ambience                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `project`     | `{ id, name }`; `id` matches `^[a-z0-9][a-z0-9-]{0,47}$`; `name` 1–80 chars. Every piece belongs to one project                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `piece`       | `{ id, title }`; `id` matches `^[a-z0-9][a-z0-9-]{0,47}$`; `title` 1–120 chars                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `draft`       | integer ≥ 1 (the draft version)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `made`        | ISO 8601 UTC string ending in `Z`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `duration`    | seconds, > 0; for `sound`, ≥ 0.05                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `bars`        | `music`: integer ≥ 1, the last bar number (bars count from 1). `sound`: absent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `tempo`       | `music`: ≥ 1 of `{ bar, bpm, beats, unit }`; first `bar` is 1; bars strictly increasing and ≤ `bars`; `bpm` > 0 counts `unit` notes per minute; `beats` integer 1–16; `unit` one of 1, 2, 4, 8, 16. `sound`: absent                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `sections`    | `music`: ≥ 1 of `{ id, name, from_bar, to_bar, color }`; contiguous: the first starts at bar 1, each starts one bar after the previous ends, the last ends at `bars`; `name` is plain words, 1–60 chars. `sound`: ≥ 0 named moments `{ id, name, from, to, color }` in seconds; `0 ≤ from < to ≤ duration`, in time order, none overlapping the one before; `name` 1–60 chars; sections of either kind have unique ids                                                                                                                                                                                                                                             |
+| `lanes`       | ≥ 1 of `{ id, name, family, icon, color, sound? }` (for a sound piece the lanes are its layers); unique ids; `family` and `icon` each one of `strings`, `brass`, `woodwinds`, `percussion`, `choir`, `keys`, `synth`, `harp`, `bells`, `impact`, `whoosh`, `ambience`, `voice`, `electronic`, `foley`, `ui`; either kind may use any family; `sound`, optional, is `{ instrument, gain_db, attack, release }`: `instrument` an id in `music/library/library.json` (the tool checks it; the page checks only the id format when it parses, and the renderer refuses an id the fetched library lacks), `gain_db` −40 to 20, `attack` 0–10 and `release` 0–20 seconds |
+| `mix`         | optional `{ style: "lofi", loudness }`; `loudness` −30 to −10 (LUFS). A score is **renderable** when every lane has `sound` and `mix` is present: the page plays it from the sample library, so it needs no audio file                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `characters`  | ≥ 0 of `{ id, name, color }`; unique ids; `name` 1–60 chars. The page has no built-in characters or colours                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `motifs`      | `{ id, character, spans: [{ lane, from, to }] }`; `character` is the `id` of an entry of `characters` (the motif takes that character's colour); `from` < `to` seconds within `[0, duration]`; `lane` names a lane                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `notes`       | ≥ 0 of `{ lane, start, length, pitch, velocity, motif }` (a sound piece may have none, and then has no Piano roll); `start` ≥ 0 and `start + length` ≤ `duration` (seconds), `length` > 0; `pitch` MIDI integer 0–127; `velocity` integer 1–127; `motif` a motif id or `null`                                                                                                                                                                                                                                                                                                                                                                                      |
+| `energy`      | ≥ 2 points `[seconds, value]`; times strictly increasing, first 0, last `duration`; values in [0, 1]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `glossary`    | `{ term, from, to }`; `term` is a page glossary id (an `id` in `games/workroom/src/glossary.json`, the glossary's one source; the page and the tool both read it); `0 ≤ from < to ≤ duration`, `to - from` ≤ 15                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `audio`       | ≥ 1 of `{ file, type }` (an empty list only for a renderable score); `file` is `audio.webm` (type `audio/webm; codecs=opus`) or `audio.m4a` (type `audio/mp4; codecs=mp4a.40.2`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `spectrogram` | required unless the score is renderable; `{ file: "spectrogram.png", low_hz, high_hz, scale }`; 0 < `low_hz` < `high_hz`; `scale` `log` or `linear`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `musicxml`    | `music`: `"score.musicxml"`, required; each lane is the MusicXML part whose `id` equals the lane id. `sound`: absent, or `"score.musicxml"` (a sound piece never shows Sheet music)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `changes`     | `music`: `{ from_bar, to_bar, lane, text, answers }` with `1 ≤ from_bar ≤ to_bar ≤ bars`. `sound`: `{ from, to, lane, text, answers }` with `0 ≤ from < to ≤ duration` seconds. Both: `lane` a lane id or `null`; `text` 1–500 chars; `answers` a list of note ids (32 hex)                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Schema 2 adds, all optional, the fields `games/workroom/src/score.ts` and `music/tools/siue_music/score.py` check alike
 (the shared vectors in `games/workroom/test/fixtures/schema2-vectors.json` and `fxclips-vectors.json`): `piece_tempo`,

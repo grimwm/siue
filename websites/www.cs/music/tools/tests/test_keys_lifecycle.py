@@ -120,7 +120,7 @@ class LifecycleTest(unittest.TestCase):
 
     def test_a_failed_retitle_stops_before_the_upload_and_names_the_item(self):
         self.w.add_key_to_op(0)
-        with mock.patch.dict(os.environ, {"FAKE_OP_FAIL_EDIT": "1"}):
+        with mock.patch.object(self.w.op, "retitle", side_effect=OSError("edit refused")):
             with self.assertRaises(KeysError) as e:
                 self.w.keys.rotate(self.server)
         self.assertIn("Add (previous) to its title by hand", str(e.exception))

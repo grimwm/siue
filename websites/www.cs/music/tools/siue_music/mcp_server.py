@@ -10,7 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from .api import ApiError
 from .keys import KeyMismatch, KeysError, NotUploaded
-from .op import OpError
+from .vault import VaultError as OpError
 from .paths import BadConfig, NotesInsideRepo
 from .workroom import Workroom, WorkroomError
 

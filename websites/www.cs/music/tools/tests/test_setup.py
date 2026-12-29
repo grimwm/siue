@@ -220,10 +220,10 @@ class SetupTest(unittest.TestCase):
         self.assertNotIn("lacks", self.text())
 
     def test_op_missing_stops_with_the_fix(self):
-        from siue_music.op import Op
-        self.w.keys.op = Op("SIUE", exe=("/nonexistent/op",))
+        from siue_music.vault import Vault
+        self.w.keys.op = Vault({})
         self.assertEqual(self.go(), 1)
-        self.assertIn("brew install 1password-cli", self.text())
+        self.assertIn("HashiCorp Vault is not ready", self.text())
 
 
 if __name__ == "__main__":

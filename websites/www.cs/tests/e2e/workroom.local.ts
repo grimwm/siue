@@ -111,19 +111,15 @@ async function uploadTestKeyring(request: APIRequestContext, base: string, key: 
 
 /**
  * Claude's side: the owner's tool (`siue-music pickup`) against this docker stack, from a fresh config folder. Its
- * cache holds the TEST key and the pickup API key; 1Password is the tool's own stand-in (music/tools/tests/fake_op.py)
- * holding the TEST key's item, so the run never reaches the owner's 1Password or cache. The caller removes `home`.
+ * cache holds the TEST key and the pickup API key; Vault is the tool's own stand-in file
+ * holding the TEST key's item, so the run never reaches the owner's Vault or cache. The caller removes `home`.
  */
 function pickup(base: string, pickupKey: string): { run: SpawnSyncReturns<string>; home: string } {
   const home = mkdtempSync(join(tmpdir(), 'siue-music-e2e-'));
   writeFileSync(join(home, 'music.json'), JSON.stringify({ v: 1, keys: { [testKey.fingerprint]: testKey.pkcs8 }, api: { 'music-pickup': pickupKey }, current: testKey.fingerprint, previous: [] }), { mode: 0o600 });
-  writeFileSync(join(home, 'op.json'), JSON.stringify({ items: [{
-    id: 'testkey', vault: 'SIUE', title: `SIUE music notes key ${testKey.fingerprint.slice(0, 16)}`, category: 'PASSWORD', tags: ['siue-music-key'], urls: [],
-    fields: [
-      { id: 'password', type: 'CONCEALED', purpose: 'PASSWORD', label: 'password', value: testKey.passphrase },
-      { id: 'private_key', type: 'CONCEALED', label: 'private_key', value: testKey.pkcs8 },
-      { id: 'fingerprint', type: 'STRING', label: 'fingerprint', value: testKey.fingerprint },
-    ],
+  writeFileSync(join(home, 'vault.json'), JSON.stringify({ items: [{
+    id: 'testkey', title: `SIUE music notes key ${testKey.fingerprint.slice(0, 16)}`, tags: ['siue-music-key'],
+    fields: { password: testKey.passphrase, private_key: testKey.pkcs8, fingerprint: testKey.fingerprint },
   }] }), { mode: 0o600 });
   const python = process.env.MUSIC_PY ?? 'python3';
   // spawnSync blocks the event loop, so Playwright's own timeout cannot end a stuck pickup: this one does.
@@ -133,7 +129,7 @@ function pickup(base: string, pickupKey: string): { run: SpawnSyncReturns<string
     env: {
       ...process.env,
       SIUE_CONFIG_DIR: home, SIUE_MUSIC_NOTES_DIR: join(home, 'notes'), SIUE_MUSIC_BASE: `${base}music/`,
-      OP_VAULT: 'SIUE', SIUE_OP: `'${python}' '${join(TOOLS, 'tests', 'fake_op.py')}'`, FAKE_OP_STORE: join(home, 'op.json'), FAKE_OP_LOG: join(home, 'op.log'),
+      SIUE_VAULT_STORE: join(home, 'vault.json'),
     },
   });
   return { run, home };

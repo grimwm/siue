@@ -15,9 +15,7 @@ from siue_music.api import ApiError
 class CliTest(unittest.TestCase):
     def setUp(self):
         self.w = World(self)
-        fake = TOOLS / "tests" / "fake_op.py"
-        self.assertTrue(fake.stat().st_mode & stat.S_IXUSR)
-        self.env = {"SIUE_OP": str(fake), "SIUE_CONFIG_DIR": str(self.w.root / "cfg"), "OP_VAULT": "SIUE"}
+        self.env = {"SIUE_VAULT_STORE": str(self.w.store_path), "SIUE_CONFIG_DIR": str(self.w.root / "cfg")}
 
     def run_cli(self, *argv, stdin=""):
         out, err = io.StringIO(), io.StringIO()

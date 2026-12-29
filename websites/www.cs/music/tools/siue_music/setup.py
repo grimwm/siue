@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from .api import Api, ApiError
 from .keys import (PICKUP_KEY, PICKUP_SCOPES, PUBLISH_KEY, PUBLISH_SCOPES, Keys, KeyMismatch, KeysError,
                    api_problem, is_misnamed, probe_states)
-from .op import OpError
+from .vault import VaultError as OpError
 
 _API_KEY = re.compile(r"[0-9a-f]{64}")
 MAX_PASTES = 5
@@ -34,8 +34,8 @@ class Setup:
             self.keys.op.check_version()
             self.keys.op.list_items("siue-music-key")
         except OpError as e:
-            raise SetupAbort(f"1Password is not ready: {e}. Install it with `brew install 1password-cli`, turn on "
-                             "the 1Password app's CLI integration and sign in, then run make music-setup again.") from None
+            raise SetupAbort(f"HashiCorp Vault is not ready: {e}. Set VAULT_TOKEN or the AppRole and Cloudflare Access "
+                             "variables, then run make music-setup again.") from None
 
     def _refile(self, secrets: dict[str, str], states: dict[str, dict[str, str]]) -> None:
         """Keys saved under the wrong name are saved again under the right one (both, when they are swapped), and only

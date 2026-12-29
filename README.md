@@ -34,11 +34,11 @@ Open course materials may be placed here from time-to-time as well.
 
 **Games** (`websites/www.cs/games/`). How the catalog, `metadata.yaml`, the generated `play/` pages and the install files work is in [games/README.md](websites/www.cs/games/README.md). Every game is built with the shared games kit (`games/_kit/`: type checks, bundling, install-file core, ports, prefs and test doubles), described in [games/_kit/README.md](websites/www.cs/games/_kit/README.md). Each game has its own README:
 
-| Game | What it is | Docs |
-| --- | --- | --- |
-| Cylon Defense | The home-page mini-game; `scores.php` keeps a weekly board (reset Sunday 00:00 America/Chicago) and an all-time board | [games/cylon/README.md](websites/www.cs/games/cylon/README.md) |
-| The Island of Crete | A turn-based chase on a seeded maze, played on its own page | [games/crete/README.md](websites/www.cs/games/crete/README.md) |
-| Operation Tankity | Scorched-earth artillery, solo or in network rooms | [games/tankity/README.md](websites/www.cs/games/tankity/README.md) |
+| Game                | What it is                                                                                                            | Docs                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Cylon Defense       | The home-page mini-game; `scores.php` keeps a weekly board (reset Sunday 00:00 America/Chicago) and an all-time board | [games/cylon/README.md](websites/www.cs/games/cylon/README.md)     |
+| The Island of Crete | A turn-based chase on a seeded maze, played on its own page                                                           | [games/crete/README.md](websites/www.cs/games/crete/README.md)     |
+| Operation Tankity   | Scorched-earth artillery, solo or in network rooms                                                                    | [games/tankity/README.md](websites/www.cs/games/tankity/README.md) |
 
 **tools/** (site root) holds `site-game-pages.php` (writes `play/<id>/index.html`), `site-versions.php` (the home page's `?v=` cache-busters) and `ts-build.mjs` (compiles the site's TypeScript). Each game keeps its own generators in its own `tools/`.
 
@@ -50,30 +50,30 @@ Open course materials may be placed here from time-to-time as well.
 
 ## Prerequisites
 
-| Tool | Version | Used for |
-| --- | --- | --- |
-| Docker with Compose v2, or podman with podman-compose behind the `docker` command | any recent | the local site (`make up`); `make test` runs some suites inside the PHP container |
-| PHP CLI | 8.4 | host-side tests and generators. CI runs 8.4, and the container (and the server) run PHP 8.4 (`websites/www.cs/docker/expected-php-version.txt`); PHPUnit 12 needs 8.3 or newer. No host suite needs the `posix` extension |
-| Composer | 2 | PHPUnit (dev only), installed by `make test` into `websites/www.cs/vendor/`; `make test` stops at once with a message when a tool it needs is missing |
-| Node | 24 (CI's version) | TypeScript builds, the JavaScript unit suites, the browser suite |
-| npm | the one shipped with Node | `npm ci` in the site, `games/` and `tests/e2e/` (run by the make targets) |
-| Google Chrome | current | the Playwright suite uses the installed Chrome (`channel: 'chrome'`) |
-| Python 3 | any 3.x | `scripts/deploy-hash` and its test; `deploy.sh` calls it |
-| curl | any | `make test` (the Tankity web test) and `make e2e` |
-| sshpass | any | `make deploy` only; the password comes from a file (default `~/.ssh/.passwd.siue`, override with `SSHPASS_FILE`) |
-| `sips` | macOS built-in | `make screenshots` only |
-| gh CLI | any | opening and merging pull requests; no make target calls it |
+| Tool                                                                              | Version                   | Used for                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker with Compose v2, or podman with podman-compose behind the `docker` command | any recent                | the local site (`make up`); `make test` runs some suites inside the PHP container                                                                                                                                         |
+| PHP CLI                                                                           | 8.4                       | host-side tests and generators. CI runs 8.4, and the container (and the server) run PHP 8.4 (`websites/www.cs/docker/expected-php-version.txt`); PHPUnit 12 needs 8.3 or newer. No host suite needs the `posix` extension |
+| Composer                                                                          | 2                         | PHPUnit (dev only), installed by `make test` into `websites/www.cs/vendor/`; `make test` stops at once with a message when a tool it needs is missing                                                                     |
+| Node                                                                              | 24 (CI's version)         | TypeScript builds, the JavaScript unit suites, the browser suite                                                                                                                                                          |
+| npm                                                                               | the one shipped with Node | `npm ci` in the site, `games/` and `tests/e2e/` (run by the make targets)                                                                                                                                                 |
+| Google Chrome                                                                     | current                   | the Playwright suite uses the installed Chrome (`channel: 'chrome'`)                                                                                                                                                      |
+| Python 3                                                                          | any 3.x                   | `scripts/deploy-hash` and its test; `deploy.sh` calls it                                                                                                                                                                  |
+| curl                                                                              | any                       | `make test` (the Tankity web test) and `make e2e`                                                                                                                                                                         |
+| sshpass                                                                           | any                       | `make deploy` only; the password comes from a file (default `~/.ssh/.passwd.siue`, override with `SSHPASS_FILE`)                                                                                                          |
+| `sips`                                                                            | macOS built-in            | `make screenshots` only                                                                                                                                                                                                   |
+| gh CLI                                                                            | any                       | opening and merging pull requests; no make target calls it                                                                                                                                                                |
 
 ## Running locally
 
 From the repository root:
 
-| Command | What it does |
-| --- | --- |
-| `make up` | builds and starts every site, then prints each site's URL |
-| `make urls` | prints each site's URL, or "not running" |
-| `make ps` | shows the running containers |
-| `make down` | stops and removes the containers |
+| Command     | What it does                                              |
+| ----------- | --------------------------------------------------------- |
+| `make up`   | builds and starts every site, then prints each site's URL |
+| `make urls` | prints each site's URL, or "not running"                  |
+| `make ps`   | shows the running containers                              |
+| `make down` | stops and removes the containers                          |
 
 For one site, run the same names inside it: `make -C websites/www.cs up | down | url`. These touch only that site's services (`www-cs-php`, `www-cs-nginx`). `make -C websites/www.cs help` lists every target. `make help` prints each target's one-line description, taken from the `## description` on its rule line in the Makefile (plain text when piped or when `NO_COLOR` is set); a target's longer details live in this README.
 
@@ -125,18 +125,18 @@ The specs, their helpers and the selector and shard tools are TypeScript, run fr
 
 ### ci.yml
 
-| Job | Runs | What |
-| --- | --- | --- |
-| `units` | on a pull request whose diff touches `websites/`, `scripts/`, `compose.yaml`, `Makefile` or `ci.yml`; on a push to main (same paths); on every scheduled or manual run | PHP 8.4, Composer and Node 24, `make up`, `make test`, `make down` |
-| `e2e (1/4)` to `e2e (4/4)` | on pull requests, the nightly schedule and manual runs | `select.ts` picks specs for a pull request (every spec otherwise); `shard.ts` gives each of four runners its share; each starts its own site and runs its share through `make e2e` on the runner's Chrome |
+| Job                        | Runs                                                                                                                                                                                                                    | What                                                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `units`                    | on a pull request whose diff touches `websites/`, `scripts/`, `compose.yaml`, `Makefile`, `ci.yml`, `.github/scripts/` or the deploy/verify workflows; on a push to main (same paths); on every scheduled or manual run | PHP 8.4, Composer and Node 24, `make up`, `make test`, `make down`                                                                                                                                        |
+| `e2e (1/4)` to `e2e (4/4)` | on pull requests, the nightly schedule and manual runs                                                                                                                                                                  | `select.ts` picks specs for a pull request (every spec otherwise); `shard.ts` gives each of four runners its share; each starts its own site and runs its share through `make e2e` on the runner's Chrome |
 
-Triggers: pull requests; pushes to `main` that change `websites/**`, `scripts/**`, `compose.yaml`, `Makefile` or `ci.yml`; a daily schedule (08:17 UTC); and `workflow_dispatch`. A pull request that touches nothing a job covers passes that job without starting the sites. A failed e2e shard uploads its `test-results` as an artifact.
+Triggers: pull requests; pushes to `main` that change `websites/**`, `scripts/**`, `compose.yaml`, `Makefile`, `ci.yml`, `.github/scripts/**`, `deploy.yml` or `crete-verify.yml`; a daily schedule (08:17 UTC); and `workflow_dispatch`. A pull request that touches nothing a job covers passes that job without starting the sites. A failed e2e shard uploads its `test-results` as an artifact.
 
 ### deploy.yml
 
-Deploys www.cs when a `ci` run completes successfully for a push to `main` of this repository (not a pull request, not a fork), or when started by hand from the Actions tab (the `force` input sends every file). It runs in the `production` environment, deploys only if the run's commit is still the tip of `main`, runs `make -C websites/www.cs deploy PRUNE=1` (which logs in once and reads the server's stamp back on that same connection to confirm it holds this commit's content), then requests the home page, each game's `play/` page, Tankity's page, its `rooms.php?action=ping` and `scores.php`, and Cylon's `scores.php` on the live site and requires 200 from each, so a broken game endpoint fails the deploy. The login comes from a 1Password service account (the `OP_SERVICE_ACCOUNT_TOKEN` repository secret); SSH accepts only the host keys in `.github/ssh_known_hosts`.
+Deploys www.cs when a `ci` run completes successfully for a push to `main` of this repository (not a pull request, not a fork), or when started by hand from the Actions tab (the `force` input sends every file). It runs in the `production` environment, deploys only if the run's commit is still the tip of `main`, runs `make -C websites/www.cs deploy PRUNE=1` (which logs in once and reads the server's stamp back on that same connection to confirm it holds this commit's content), then requests the home page, each game's `play/` page, Tankity's page, its `rooms.php?action=ping` and `scores.php`, and Cylon's `scores.php` on the live site and requires 200 from each, so a broken game endpoint fails the deploy. The login comes from HashiCorp Vault (AppRole `github-actions-siue-ro` and the Cloudflare Access pair in the `production` environment); SSH accepts only the host keys in `.github/ssh_known_hosts`.
 
-Its `bank` job, on the same gate and alongside, deploys Crete's shared Endless bank to happystl.com (DreamHost) with `websites/www.cs/games/crete/tools/deploy-bank.sh`: only the bank's files, into `~/happystl.com/crete-bank/`, never deleting anything, its levels kept outside the web root in `~/crete-bank-data/`; then it requires 200 from the live bank, its CORS answer for `https://www.cs.siue.edu`, and its report that it uses that folder. It logs in with the "Dreamhost Deploys" key from the same 1Password vault ([the Crete README](websites/www.cs/games/crete/README.md#making-levels-for-the-shared-bank)).
+Its `bank` job, on the same gate and alongside, deploys Crete's shared Endless bank to happystl.com (DreamHost) with `websites/www.cs/games/crete/tools/deploy-bank.sh`: only the bank's files, into `~/happystl.com/crete-bank/`, never deleting anything, its levels kept outside the web root in `~/crete-bank-data/`; then it requires 200 from the live bank, its CORS answer for `https://www.cs.siue.edu`, and its report that it uses that folder. It logs in with the "Dreamhost Deploys" key from HashiCorp Vault ([the Crete README](websites/www.cs/games/crete/README.md#making-levels-for-the-shared-bank)).
 
 ### Deploy mechanics
 
@@ -144,13 +144,13 @@ Its `bank` job, on the same gate and alongside, deploys Crete's shared Endless b
 
 A www.cs deploy logs in once. `deploy.sh` opens one SSH master connection with `sshpass` and the password file, and every `scp` and `sftp` after that rides its control socket (a short directory under `/tmp`, removed on exit) without authenticating again; `ssh -O exit` closes the master however the script ends. Nothing is retried: if the master cannot connect, the deploy prints one message and stops, because repeated logins trip the server's fail2ban.
 
-| Variable | Effect |
-| --- | --- |
-| `DRY_RUN=1` | shows the plan and uploads nothing |
-| `FORCE=1` | sends everything |
-| `LIST=1` | (www.cs) prints the deploy set and stops; needs no host or password |
-| `PRUNE=1` | also deletes files the last deploy sent that this one does not; without it they are reported and left |
-| `HOST`, `SSHPASS_FILE` | (www.cs) the login and its password file |
+| Variable               | Effect                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `DRY_RUN=1`            | shows the plan and uploads nothing                                                                    |
+| `FORCE=1`              | sends everything                                                                                      |
+| `LIST=1`               | (www.cs) prints the deploy set and stops; needs no host or password                                   |
+| `PRUNE=1`              | also deletes files the last deploy sent that this one does not; without it they are reported and left |
+| `HOST`, `SSHPASS_FILE` | (www.cs) the login and its password file                                                              |
 
 Before staging, `deploy.sh` refuses to ship a stale generated file: the site's game pages, each game's install files, the home page's `?v=` versions, Tankity's `game.json`, the games' built `dist/` (it gates on `npm run check` in `games/`, which also fails on a type error), and the site's compiled TypeScript. The error names the command that regenerates it. It also refuses a real deploy while `games/zz-probe` exists, a leftover of the deploy-set test. The deploy set leaves out tests (`test/`), READMEs, each game's `tools/`, TypeScript sources and build setup (`_kit/`, `node_modules/`, `build.json`, package and tsconfig files), authoring sources (Git LFS audio and Blender files), and Cylon's live `scores.json`, which the server owns. Only when a successful listing of the server's scores folder shows the file missing does the deploy seed an empty one; a failed listing leaves scores untouched.
 

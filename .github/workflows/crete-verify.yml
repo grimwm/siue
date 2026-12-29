@@ -14,11 +14,11 @@ name: crete-verify
 #    past a grade's cap. Once every grade is full (none still filling has room or a part running) it turns each over:
 #    one new level per grade per run, replacing one served level the server picks.
 #
-# The token, CRETE_BANK_VERIFIER_TOKEN, is the bank-verifier field of the item "Crete Config" in the SIUE 1Password
-# vault, the same one the deploy turns into the bank's hash (bank/verifier.json, written by tools/deploy-bank.sh). It
-# is read through the production environment's OP_SERVICE_ACCOUNT_TOKEN secret, as the deploy reads its login, and
-# the action masks it, so it is never printed. Without the item the run skips both steps and says so. A failed step
-# only leaves the bank as it was.
+# The token, CRETE_BANK_VERIFIER_TOKEN, is the bank-verifier field of the item "Crete Config", copied to HashiCorp
+# Vault under secret/1password/siue/ and matched by custom_metadata.title. It is the same one the deploy turns into
+# the bank's hash (bank/verifier.json, written by tools/deploy-bank.sh). The production environment's Vault AppRole
+# and Cloudflare Access secrets load it, as the deploy loads its login, and the loader masks it, so it is never
+# printed. Without the item the run skips both steps and says so. A failed step only leaves the bank as it was.
 
 on:
   schedule:
@@ -49,12 +49,14 @@ jobs:
 
       - name: Load the token (optional)
         continue-on-error: true
-        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5
-        with:
-          export-env: true
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          CRETE_BANK_VERIFIER_TOKEN: op://khvwk3iogv3mhhjui4se7xqyni/Crete Config/bank-verifier
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          VAULT_SECRETS: |
+            CRETE_BANK_VERIFIER_TOKEN title=Crete Config#bank-verifier optional
+        run: python3 -I .github/scripts/vault_secrets.py
 
       - name: Look for the token
         id: token
@@ -64,7 +66,7 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Crete bank verifier token in 1Password (item \"Crete Config\", field bank-verifier); skipping verification and generation."
+            echo "::notice::No Crete bank verifier token in HashiCorp Vault (item \"Crete Config\", field bank-verifier); skipping verification and generation."
           fi
 
       - name: Check the levels waiting in the shared bank

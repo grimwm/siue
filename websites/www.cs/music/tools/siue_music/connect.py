@@ -13,13 +13,9 @@ _DESKTOP_CONFIG = {
 
 
 def server_env(base: str, op: str | None, vault: str | None) -> dict[str, str]:
-    """The environment the AI app starts the server with: the workroom's address, the 1Password CLI by its full path
-    (an app started from the dock does not see the shell's PATH) and the vault when it is not the default."""
+    """The environment the AI app starts the server with: the workroom's address. Vault credentials stay in the
+    person's environment (VAULT_TOKEN or the AppRole pair); they are not written into the app config."""
     env = {"SIUE_MUSIC_BASE": base}
-    if op:
-        env["SIUE_OP"] = op
-    if vault and vault != DEFAULT_VAULT:
-        env["OP_VAULT"] = vault
     return env
 
 
@@ -48,8 +44,7 @@ def connect_text(python: Path, tool: Path, base: str, op: str | None, vault: str
         "To move to another server, change it there, or leave SIUE_MUSIC_BASE out and put",
         f"{{\"base\": \"https://.../music/\"}} in {config}.",
     ]
-    if not op:
-        lines += ["", "The 1Password CLI (op) was not found on this PATH: install it and sign in, then run make music-mcp-setup again."]
+    lines += ["", "The owner MCP server reads keys from HashiCorp Vault. Set VAULT_TOKEN, or VAULT_ROLE_ID, VAULT_SECRET_ID, CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET, in the app's environment."]
     lines += ["", "The AI can list and read drafts, publish and delete published drafts, and wait for, pick up and read notes.",
               "Deleting needs the music-publish key's drafts:delete permission, which publish keys have. It cannot delete notes."]
     return "\n".join(lines) + "\n"

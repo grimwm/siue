@@ -11,7 +11,7 @@ from urllib.parse import urljoin
 
 from . import sealing
 from .api import ApiError
-from .op import Op, OpError
+from .vault import VaultError as OpError
 from .paths import DEFAULT_BASE
 
 KEY_TAG = "siue-music-key"
@@ -124,7 +124,7 @@ class Cache:
 
 
 class Keys:
-    def __init__(self, op: Op, cache: Cache, out: Callable[[str], None] = print, base: str = DEFAULT_BASE):
+    def __init__(self, op: object, cache: Cache, out: Callable[[str], None] = print, base: str = DEFAULT_BASE):
         self.op = op
         self.cache = cache
         self.out = out

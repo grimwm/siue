@@ -6,16 +6,16 @@ the deploy's `admin/config/studio.json` marks `admin` (`lib/People.php`). Dashbo
 workrooms hang off the hub; the owner's Mac talks to the site with scoped API keys, never with the
 login.
 
-| Page | What it does |
-| --- | --- |
-| `login.php` | Asks for the address and mails a one-time link to a named admin only. The reply, a `__Secure-admin-pending` cookie included, is the same whoever asks. |
-| `verify.php` | Opened in the browser that asked for the link, the mailed link signs in at once and the page moves on to `index.php` (or the page the visit came from). Opened anywhere else, it shows a button; pressing it spends the link and starts a session. |
-| `index.php` | The hub: dashboard links, encryption-key fingerprints (with a "Remove the notes key" control while one is stored), sign out and sign out everywhere. |
-| `keys.php` | Create and revoke scoped API keys. A new key is shown once, and its card in the list is tagged as that key. For `music-publish` and `music-pickup` the page says which active key creating replaces. |
-| `studios.php` | Every studio's address, usage and last sign-in, with the shared usage and the account count against their caps. Remove takes the typed address; the owner's studio has no Remove. Never any piece, title or note. |
-| `stats.php` | Visitors: charts of the site's visitor statistics for 7, 30 or 90 days, across every page or for one (`?page=`, `?days=`), each with its numbers in a table. See [Visitor statistics](#visitor-statistics). |
-| `logout.php` | Ends the session (POST), or every session with `?all=1`. |
-| `health.php` | `{"mail":"yes\|no","db":"yes\|no","store":"site\|fallback"}` for a deploy check; reveals nothing else. |
+| Page          | What it does                                                                                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login.php`   | Asks for the address and mails a one-time link to a named admin only. The reply, a `__Secure-admin-pending` cookie included, is the same whoever asks.                                                                                             |
+| `verify.php`  | Opened in the browser that asked for the link, the mailed link signs in at once and the page moves on to `index.php` (or the page the visit came from). Opened anywhere else, it shows a button; pressing it spends the link and starts a session. |
+| `index.php`   | The hub: dashboard links, encryption-key fingerprints (with a "Remove the notes key" control while one is stored), sign out and sign out everywhere.                                                                                               |
+| `keys.php`    | Create and revoke scoped API keys. A new key is shown once, and its card in the list is tagged as that key. For `music-publish` and `music-pickup` the page says which active key creating replaces.                                               |
+| `studios.php` | Every studio's address, usage and last sign-in, with the shared usage and the account count against their caps. Remove takes the typed address; the owner's studio has no Remove. Never any piece, title or note.                                  |
+| `stats.php`   | Visitors: charts of the site's visitor statistics for 7, 30 or 90 days, across every page or for one (`?page=`, `?days=`), each with its numbers in a table. See [Visitor statistics](#visitor-statistics).                                        |
+| `logout.php`  | Ends the session (POST), or every session with `?all=1`.                                                                                                                                                                                           |
+| `health.php`  | `{"mail":"yes\|no","db":"yes\|no","store":"site\|fallback"}` for a deploy check; reveals nothing else.                                                                                                                                             |
 
 `lib/` holds the code (deployed, never served: an `.htaccess` denies it). The SQLite database,
 `admin.sqlite`, lives in `data/` next to this file: on the host that is `admin/data/` inside the
@@ -57,7 +57,7 @@ database elsewhere, but reaches PHP only where the server passes environment thr
   PHP under FPM or its built-in server; otherwise mail goes to `smtp.siue.edu`.
 - API keys are 64 hex characters shown once and kept as SHA-256, each with scopes from
   `ADMIN_KEY_SCOPES`, a per-minute limit and revocation. They are read from the `Authorization:
-  Bearer` header only.
+Bearer` header only.
 - Who is an admin, and who has the allowance, comes only from `admin/config/studio.json` (see
   [Named people and caps](#named-people-and-caps)), which the deploy writes and the web server never serves.
   It is readable by other host accounts' PHP, like everything stored (see Shared host): it names
@@ -96,10 +96,16 @@ value.
 
 ## Named people and caps
 
-The deploy writes `admin/config/studio.json` from the `studio-config` field of the Secure Note `SIUE music studio config` in the SIUE 1Password vault (never from git; the folder is not served). The note is optional. Its shape:
+The deploy writes `admin/config/studio.json` from the `studio-config` field of the item `SIUE music studio config` in HashiCorp Vault (`secret/1password/siue/`, matched by custom_metadata title; never from git; the folder is not served). The note is optional. Its shape:
 
 ```json
-{"people":[{"email":"a@siue.edu","admin":false,"allowance":false}],"max_accounts":500,"max_shared_mb":20480,"min_free_disk_mb":51200,"max_take_decoded_mb":200}
+{
+  "people": [{ "email": "a@siue.edu", "admin": false, "allowance": false }],
+  "max_accounts": 500,
+  "max_shared_mb": 20480,
+  "min_free_disk_mb": 51200,
+  "max_take_decoded_mb": 200
+}
 ```
 
 Each email must be a plain `@siue.edu` address (no `+`); the caps are optional (`max_accounts`; `max_shared_mb`, the studios' shared space; `min_free_disk_mb`, the free disk a vocal take may never take the host below; `max_take_decoded_mb`, the most one vocal take may decode to; each MiB value a positive integer) and default to 500, 20480 (20 GiB), 51200 (50 GiB) and 200; any other key makes the file invalid. `wgrim@siue.edu` is always an admin with the allowance. A missing or malformed file gives the defaults: the owner is the only admin, with the allowance, and the caps are 500 accounts, 20 GiB shared, a 50 GiB disk floor and 200 MiB a take. Without the note (or with an empty field) the deploy stages no file and the site runs on those defaults; the deploy workflow loads the note in its own step, so a missing note never stops the deploy. `tools/studio-config.php` validates a field that is set, and an invalid value stops the deploy so a typo cannot silently drop named people. A deploy that stages no file removes the host's earlier `admin/config/studio.json` (the deploy workflow prunes files the last deploy sent that this one does not), so deleting the note returns the site to the defaults. After editing the field, run the deploy workflow on `main`.

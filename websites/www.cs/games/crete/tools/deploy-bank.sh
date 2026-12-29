@@ -20,7 +20,7 @@
 #   BANK_DIR  default $WEB_ROOT/crete-bank; must be one folder inside WEB_ROOT
 #   DATA_DIR  default /home/happystl/crete-bank-data; must be outside WEB_ROOT
 #   CRETE_BANK_VERIFIER_TOKEN  required: the trusted runner's token ("Crete
-#             Config" in 1Password, field bank-verifier), 32 to 128 letters,
+#             Config" in HashiCorp Vault, field bank-verifier), 32 to 128 letters,
 #             digits, '-' or '_'; only its sha256 is staged, as bank/verifier.json,
 #             and it is never printed
 #   LIST=1      print the files it would send, one per line, and stop (no host)

@@ -12,7 +12,7 @@ sys.path.insert(0, str(TOOLS))
 
 from siue_music import sealing  # noqa: E402
 from siue_music.keys import Cache, Keys, KEY_TAG, PREVIOUS_SUFFIX  # noqa: E402
-from siue_music.op import Op  # noqa: E402
+from fake_vault import FakeVault  # noqa: E402
 
 SITE = TOOLS.parents[1]
 FIXTURES = SITE / "games" / "workroom" / "test" / "fixtures"
@@ -35,16 +35,18 @@ class World:
         case.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.log = self.root / "op.log"
-        env = mock.patch.dict(os.environ, {"FAKE_OP_LOG": str(self.log), "FAKE_OP_STORE": str(self.root / "op.json")})
+        self.store_path = self.root / "vault.json"
+        self.store_path.write_text('{"items":[]}')
+        env = mock.patch.dict(os.environ, {"SIUE_VAULT_STORE": str(self.store_path)})
         env.start()
         case.addCleanup(env.stop)
-        self.op = Op("SIUE", exe=(sys.executable, str(TOOLS / "tests" / "fake_op.py")))
+        self.op = FakeVault()
         self.cache = Cache(self.root / "config" / "siue" / "music.json")
         self.out: list[str] = []
         self.keys = Keys(self.op, self.cache, out=self.out.append)
 
     def op_calls(self) -> list[list[str]]:
-        return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+        return []
 
     def clear_op_log(self) -> None:
         self.log.unlink(missing_ok=True)

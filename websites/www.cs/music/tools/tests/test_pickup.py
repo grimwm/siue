@@ -173,9 +173,8 @@ class RotationTest(unittest.TestCase):
 class MismatchNeverReachesTheServer(unittest.TestCase):
     def env(self, w: World) -> dict[str, str]:
         # Every location the CLI reads comes from this env, so the test never touches the owner's cache or 1Password.
-        return {"OP_VAULT": "SIUE", "SIUE_CONFIG_DIR": str(w.root / "config" / "siue"), "SIUE_MUSIC_BASE": "https://example.test/music/",
-                "SIUE_OP": f"{sys.executable} {Path(__file__).parent / 'fake_op.py'}",
-                "FAKE_OP_LOG": str(w.log), "FAKE_OP_STORE": str(w.root / "op.json")}
+        return {"SIUE_VAULT_STORE": str(w.store_path), "SIUE_CONFIG_DIR": str(w.root / "config" / "siue"),
+                "SIUE_MUSIC_BASE": "https://example.test/music/"}
 
     def run_pickup(self, w: World) -> tuple[int, list, str]:
         opened, err = [], io.StringIO()

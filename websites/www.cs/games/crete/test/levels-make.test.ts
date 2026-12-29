@@ -19,7 +19,7 @@ function run(caps: boolean, vars: string[]) {
     const stub = (name: string, body: string) => { writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`); chmodSync(join(bin, name), 0o755); };
     stub('node', 'echo "node $*"');
     stub('systemd-run', caps ? 'echo "systemd-run $*" >&2' : 'exit 1');
-    stub('op', 'exit 1');
+    stub('python3', 'exit 1');
     const r = spawnSync('make', ['--no-print-directory', 'crete-levels', ...vars], {
       cwd: SITE, encoding: 'utf8',
       env: { PATH: `${bin}:/usr/bin:/bin`, HOME: bin, CRETE_BANK_VERIFIER_TOKEN: 'stand-in-token-not-a-secret' },
@@ -48,18 +48,18 @@ test('with a working systemd-run the run goes under its cap', () => {
 });
 
 // Where the targets find the token: CRETE_BANK_VERIFIER_TOKEN, then the file CRETE_BANK_TOKEN_FILE (default
-// ~/.config/crete/bank-token), then op. `node` here only says whether the token reached it, and `op` only that it ran.
+// ~/.config/crete/bank-token), then HashiCorp Vault. `node` here only says whether the token reached it.
 const TOKEN = 'stand-in-token-not-a-secret';
 
 /** Runs `make crete-bank-status` with HOME a fresh folder; `file` (and its mode) puts the token file there. */
-function status(opts: { env?: Record<string, string>; file?: { body: string; mode: number }; op?: boolean }) {
+function status(opts: { env?: Record<string, string>; file?: { body: string; mode: number }; vault?: boolean }) {
   const home = mkdtempSync(join(tmpdir(), 'crete-token-make-'));
   try {
     const bin = join(home, 'bin');
     mkdirSync(bin);
     const stub = (name: string, body: string) => { writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`); chmodSync(join(bin, name), 0o755); };
     stub('node', `[ "$CRETE_BANK_VERIFIER_TOKEN" = "${TOKEN}" ] && echo "node has the token" || echo "node has no token"`);
-    if (opts.op) stub('op', ': > "$HOME/op-ran"; exit 1');
+    if (opts.vault) stub('python3', ': > "$HOME/vault-ran"; exit 1');
     for (const tool of ['stat', 'cat']) symlinkSync(`/usr/bin/${tool}`, join(bin, tool));
     if (opts.file) {
       mkdirSync(join(home, '.config/crete'), { recursive: true });
@@ -71,20 +71,20 @@ function status(opts: { env?: Record<string, string>; file?: { body: string; mod
     const r = spawnSync('/usr/bin/make', ['--no-print-directory', 'crete-bank-status'], {
       cwd: SITE, encoding: 'utf8', env: { PATH: bin, HOME: home, ...opts.env },
     });
-    return { code: r.status, out: r.stdout, err: r.stderr, opRan: existsSync(join(home, 'op-ran')) };
+    return { code: r.status, out: r.stdout, err: r.stderr, vaultRan: existsSync(join(home, 'vault-ran')) };
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
-test('the token file is read when the environment has none, without op, its newline dropped', () => {
-  const r = status({ file: { body: `${TOKEN}\n`, mode: 0o600 }, op: true });
+test('the token file is read when the environment has none, without Vault, its newline dropped', () => {
+  const r = status({ file: { body: `${TOKEN}\n`, mode: 0o600 }, vault: true });
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /node has the token/);
-  assert.ok(!r.opRan, 'op was never asked');
+  assert.ok(!r.vaultRan, 'Vault was never asked');
   assert.ok(!/warning/.test(r.err), r.err);
 });
 
 test('a token file open to others still works, with a warning that never shows the token', () => {
-  const r = status({ file: { body: TOKEN, mode: 0o644 }, op: true });
+  const r = status({ file: { body: TOKEN, mode: 0o644 }, vault: true });
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /node has the token/);
   assert.match(r.err, /crete-bank-status: warning: .*bank-token has mode 644, open to more than its owner \(chmod 600 it\)/);
@@ -92,21 +92,21 @@ test('a token file open to others still works, with a warning that never shows t
 });
 
 test('CRETE_BANK_VERIFIER_TOKEN wins over the file, and CRETE_BANK_TOKEN_FILE moves the file', () => {
-  const env = status({ env: { CRETE_BANK_VERIFIER_TOKEN: TOKEN }, file: { body: 'the-file-token', mode: 0o600 }, op: true });
+  const env = status({ env: { CRETE_BANK_VERIFIER_TOKEN: TOKEN }, file: { body: 'the-file-token', mode: 0o600 }, vault: true });
   assert.equal(env.code, 0, env.out + env.err);
   assert.match(env.out, /node has the token/);
-  const moved = status({ env: { CRETE_BANK_TOKEN_FILE: '/nonexistent/bank-token' }, file: { body: TOKEN, mode: 0o600 }, op: true });
+  const moved = status({ env: { CRETE_BANK_TOKEN_FILE: '/nonexistent/bank-token' }, file: { body: TOKEN, mode: 0o600 }, vault: true });
   assert.equal(moved.code, 2, 'the default file is not read when the variable names another');
-  assert.ok(moved.opRan, 'op was asked');
+  assert.ok(moved.vaultRan, 'Vault was asked');
 });
 
 test('with no token anywhere the target stops with its one line', () => {
-  const noOp = status({});
-  assert.equal(noOp.code, 2);
-  assert.match(noOp.err, /^crete-bank-status: needs the 1Password CLI \(op\), signed in, to read the bank's token$/m);
-  assert.ok(!/node has/.test(noOp.out), 'nothing ran');
-  const op = status({ op: true });
-  assert.equal(op.code, 2);
-  assert.ok(op.opRan, 'op was asked');
-  assert.match(op.err, /crete-bank-status: could not read the token from 1Password/);
+  const noPy = status({});
+  assert.equal(noPy.code, 2);
+  assert.match(noPy.err, /^crete-bank-status: needs python3 to read the bank's token from HashiCorp Vault$/m);
+  assert.ok(!/node has/.test(noPy.out), 'nothing ran');
+  const vault = status({ vault: true });
+  assert.equal(vault.code, 2);
+  assert.ok(vault.vaultRan, 'Vault was asked');
+  assert.match(vault.err, /crete-bank-status: could not read the token from HashiCorp Vault/);
 });

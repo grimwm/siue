@@ -24,7 +24,7 @@
 #             no password needed)
 #
 # STUDIO_CONFIG (the studio-config field of the SIUE music studio config
-# item in 1Password) is optional: the studios' named people and caps as JSON.
+# item in HashiCorp Vault) is optional: the studios' named people and caps as JSON.
 # When set it is validated by tools/studio-config.php (an invalid value stops
 # the deploy) and staged as admin/config/studio.json, so it joins the hash and
 # the manifest; it is never in git. When unset or empty nothing is staged and

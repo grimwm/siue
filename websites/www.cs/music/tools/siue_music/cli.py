@@ -14,7 +14,7 @@ from .api import Api, ApiError
 from .keys import PICKUP_KEY, PUBLISH_KEY, NotUploaded, Cache, Keys, KeyMismatch, KeysError
 from .answering import default_steps
 from .connect import connect_text
-from .op import Op, OpError
+from .vault import FileVault, Vault, VaultError as OpError
 from .paths import BadConfig, NotesInsideRepo
 from .pickup import pickup
 from .publish import GENERAL_PIECE, PublishError, publish
@@ -45,7 +45,8 @@ _VERSION = re.compile(r"[1-9][0-9]{0,3}")  # 1 to 9999, as the server accepts
 
 
 def build_keys(env: Mapping[str, str], out=print) -> Keys:
-    op = Op(env.get("OP_VAULT") or "SIUE", exe=tuple(shlex.split(env.get("SIUE_OP") or "op")))
+    store_path = env.get("SIUE_VAULT_STORE")
+    op = FileVault(store_path) if store_path else Vault(env)
     cache = Cache(paths.config_dir(env, Path.home()) / "music.json")
     return Keys(op, cache, out=out, base=base(env))
 
@@ -136,8 +137,7 @@ def main(argv: Sequence[str], env: Mapping[str, str] = os.environ) -> int:
             return mcp_server.run(env)
         if args == ["mcp-setup"]:
             tool = Path(__file__).resolve().parent.parent / "siue-music"
-            op = env.get("SIUE_OP") or shutil.which("op")
-            print(connect_text(Path(sys.executable).absolute(), tool, base(env), op, env.get("OP_VAULT"),
+            print(connect_text(Path(sys.executable).absolute(), tool, base(env), None, env.get("OP_VAULT"),
                                paths.config_dir(env, Path.home()) / paths.CONFIG_FILE, sys.platform), end="")
             return 0
         keys = build_keys(env)

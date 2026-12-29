@@ -70,8 +70,7 @@ class ServerAddressTest(unittest.TestCase):
             def waiting(self):
                 return []
 
-        env = {"OP_VAULT": "SIUE", "SIUE_CONFIG_DIR": str(cfg), "SIUE_MUSIC_NOTES_DIR": str(w.root / "notes"),
-               "SIUE_OP": " ".join(w.op.exe)}
+        env = {"SIUE_VAULT_STORE": str(w.store_path), "SIUE_CONFIG_DIR": str(cfg), "SIUE_MUSIC_NOTES_DIR": str(w.root / "notes")}
         with mock.patch("siue_music.cli.make_api", side_effect=lambda base, key: (bases.append(base), Quiet())[1]), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(["pickup"], env), 0)
@@ -81,7 +80,7 @@ class ServerAddressTest(unittest.TestCase):
         self.write("{not json")
         err = io.StringIO()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-            code = cli.main(["pickup"], {"SIUE_CONFIG_DIR": str(self.config), "SIUE_OP": "false"})
+            code = cli.main(["pickup"], {"SIUE_CONFIG_DIR": str(self.config)})
         self.assertEqual(code, 1)
         self.assertIn("music-config.json", err.getvalue())
 
@@ -90,9 +89,9 @@ class ServerAddressTest(unittest.TestCase):
         w.keys.base = "https://moved.example.org/music/"
         w.keys.api_key_set("music-pickup", "c" * 64)
         w.keys.ensure_key(None)
-        store = json.loads((w.root / "op.json").read_text())
-        urls = {item["title"]: [u["href"] for u in item["urls"]] for item in store["items"]}
-        self.assertEqual(urls, {"SIUE music notes key": ["https://moved.example.org/music/"], "SIUE music API key: pickup": []})
+        store = json.loads(w.store_path.read_text())
+        titles = {item["title"] for item in store["items"]}
+        self.assertEqual(titles, {"SIUE music notes key", "SIUE music API key: pickup"})
 
 
 if __name__ == "__main__":

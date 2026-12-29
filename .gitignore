@@ -4,3 +4,6 @@
 
 # The Playwright MCP's scratch folder.
 .playwright-mcp/
+
+__pycache__/
+*.pyc

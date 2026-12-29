@@ -24,7 +24,7 @@
 #
 #   HOST=...         DreamHost ssh target (default dh, the operator's alias)
 #   SSH_KEY=...      private key file for the login (CI writes it from the
-#                    'Dreamhost Deploys' 1Password item); when unset, ssh uses
+#                    'Dreamhost Deploys' Vault item); when unset, ssh uses
 #                    the agent or the alias's own key
 #   SSHPASS_FILE=... password file, only when the login is a password (never
 #                    set for DreamHost by the Makefile; the SIUE password

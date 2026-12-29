@@ -42,8 +42,8 @@ class McpProtocolTest(unittest.TestCase):
         self.server.drafts = [{"piece": "test-piece", "version": 2, "published_at": 1_800_000_000, "project_id": "crete",
                                "project_name": "Crete", "kind": "music"}]
         env = {**os.environ, "SIUE_CONFIG_DIR": str(self.w.root / "config" / "siue"), "SIUE_MUSIC_BASE": self.server.base,
-               "SIUE_MUSIC_NOTES_DIR": str(self.w.root / "notes"), "OP_VAULT": "SIUE",
-               "SIUE_OP": f"{sys.executable} {TOOLS / 'tests' / 'fake_op.py'}"}
+               "SIUE_MUSIC_NOTES_DIR": str(self.w.root / "notes"),
+               "SIUE_VAULT_STORE": str(self.w.store_path)}
         self.proc = subprocess.Popen([PYTHON, str(TOOLS / "siue-music"), "owner-mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.PIPE, env=env, text=True, encoding="utf-8")
         self.addCleanup(self.stop)

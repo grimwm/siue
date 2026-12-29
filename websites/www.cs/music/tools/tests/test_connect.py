@@ -40,14 +40,14 @@ class ConnectTest(unittest.TestCase):
         self.assertIn("--scope", argv)
         self.assertEqual(argv[argv.index("--scope") + 1], "user")
         self.assertIn("SIUE_MUSIC_BASE=https://music.example.org/music/", argv)
-        self.assertIn("SIUE_OP=/opt/homebrew/bin/op", argv)
+        self.assertFalse([a for a in argv if a.startswith("SIUE_OP=")])
         self.assertEqual(argv[argv.index("--") - 1], "siue-music-owner")
         self.assertEqual(argv[argv.index("--") + 1:], [str(PY), str(TOOL), "owner-mcp"])
 
     def test_the_desktop_json_runs_the_same_command(self):
         server = self.desktop_json(self.text())["mcpServers"]["siue-music-owner"]
         self.assertEqual((server["command"], server["args"]), (str(PY), [str(TOOL), "owner-mcp"]))
-        self.assertEqual(server["env"], {"SIUE_MUSIC_BASE": "https://music.example.org/music/", "SIUE_OP": "/opt/homebrew/bin/op"})
+        self.assertEqual(server["env"], {"SIUE_MUSIC_BASE": "https://music.example.org/music/"})
 
     def test_it_says_where_the_desktop_config_lives_and_where_to_change_the_address(self):
         text = self.text()
@@ -59,16 +59,15 @@ class ConnectTest(unittest.TestCase):
         self.assertIn("drafts:delete", text)
         self.assertIn("cannot delete notes", text)
 
-    def test_a_vault_other_than_the_default_is_passed_on_and_a_missing_op_is_named(self):
+    def test_vault_credentials_are_not_written_into_the_app_config(self):
         argv = self.claude_line(self.text(vault="Music", op=None))
-        self.assertIn("OP_VAULT=Music", argv)
-        self.assertFalse([a for a in argv if a.startswith("SIUE_OP=")])
-        self.assertIn("1Password CLI", self.text(op=None))
+        self.assertFalse([a for a in argv if a.startswith("SIUE_OP=") or a.startswith("OP_VAULT=")])
+        self.assertIn("HashiCorp Vault", self.text(op=None))
 
     def test_the_cli_prints_it_without_touching_1password(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = cli.main(["mcp-setup"], {"SIUE_OP": "/nonexistent/op", "SIUE_CONFIG_DIR": "/nonexistent/cfg",
+            code = cli.main(["mcp-setup"], {"SIUE_CONFIG_DIR": "/nonexistent/cfg",
                                             "SIUE_MUSIC_BASE": "https://music.example.org/music/"})
         self.assertEqual(code, 0)
         argv = self.claude_line(out.getvalue())

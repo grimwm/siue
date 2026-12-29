@@ -96,7 +96,7 @@ value.
 
 ## Named people and caps
 
-The deploy writes `admin/config/studio.json` from the `studio-config` field of the item `SIUE music studio config` in HashiCorp Vault (`secret/1password/siue/`, matched by custom_metadata title; never from git; the folder is not served). The note is optional. Its shape:
+The deploy writes `admin/config/studio.json` from the `studio-config` field at HashiCorp Vault `secret/data/1password/siue/siue-music-studio-config` (never from git; the folder is not served). The note is optional. Its shape:
 
 ```json
 {

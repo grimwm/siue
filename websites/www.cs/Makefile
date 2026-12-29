@@ -171,12 +171,12 @@ CRETE_TOKEN_FROM_FILE = test -n "$$CRETE_BANK_VERIFIER_TOKEN" || { \
 # The token, or a one-line reason and exit 1.
 CRETE_TOKEN = $(CRETE_TOKEN_FROM_FILE) test -n "$$CRETE_BANK_VERIFIER_TOKEN" || { \
 	command -v python3 >/dev/null || { echo "$@: needs python3 to read the bank's token from HashiCorp Vault" >&2; exit 1; }; \
-	CRETE_BANK_VERIFIER_TOKEN=$$(python3 "$(CRETE_VAULT_LOADER)" --title "Crete Config" --field bank-verifier 2>/dev/null) && test -n "$$CRETE_BANK_VERIFIER_TOKEN" || \
-		{ echo "$@: could not read the token from HashiCorp Vault (item \"Crete Config\", field bank-verifier); nothing done" >&2; exit 1; }; }; \
+	CRETE_BANK_VERIFIER_TOKEN=$$(python3 "$(CRETE_VAULT_LOADER)" --path crete-config --field bank-verifier 2>/dev/null) && test -n "$$CRETE_BANK_VERIFIER_TOKEN" || \
+		{ echo "$@: could not read the token from HashiCorp Vault (crete-config, field bank-verifier); nothing done" >&2; exit 1; }; }; \
 	export CRETE_BANK_VERIFIER_TOKEN
 # The token when one is to be had, for SAVE_ONLY (which runs without one).
 CRETE_TOKEN_IF_ANY = $(CRETE_TOKEN_FROM_FILE) test -n "$$CRETE_BANK_VERIFIER_TOKEN" || ! command -v python3 >/dev/null || \
-	CRETE_BANK_VERIFIER_TOKEN=$$(python3 "$(CRETE_VAULT_LOADER)" --title "Crete Config" --field bank-verifier 2>/dev/null) || CRETE_BANK_VERIFIER_TOKEN=; \
+	CRETE_BANK_VERIFIER_TOKEN=$$(python3 "$(CRETE_VAULT_LOADER)" --path crete-config --field bank-verifier 2>/dev/null) || CRETE_BANK_VERIFIER_TOKEN=; \
 	export CRETE_BANK_VERIFIER_TOKEN
 CRETE_LEVEL_ARGS = $(if $(DIFFICULTY),--difficulties "$(DIFFICULTY)") $(if $(COUNT_PER_DIFFICULTY),--count "$(COUNT_PER_DIFFICULTY)") \
 	$(if $(MINUTES),--minutes "$(MINUTES)",$(if $(COUNT_PER_DIFFICULTY),,--minutes 60)) $(if $(WORKERS),--workers "$(WORKERS)") \

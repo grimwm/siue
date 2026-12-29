@@ -1,12 +1,11 @@
-"""Vault loader: AppRole login, Cloudflare Access headers, title matching, masking, no secret values in errors."""
+"""Vault loader: AppRole login, Cloudflare Access headers, exact paths, no list, masking."""
 import json
-import os
 import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 import vault_secrets
 
@@ -28,6 +27,7 @@ class MockVault(BaseHTTPRequestHandler):
     }
     saw_cf = False
     saw_token = False
+    listed = False
 
     def log_message(self, *_args):
         return
@@ -61,9 +61,11 @@ class MockVault(BaseHTTPRequestHandler):
             return
         MockVault.saw_token = True
         parsed = urlparse(self.path)
-        if parsed.path == "/v1/secret/metadata/1password/siue" and parse_qs(parsed.query).get("list") == ["true"]:
-            payload = json.dumps({"data": {"keys": list(self.items)}}).encode()
-        elif parsed.path.startswith("/v1/secret/metadata/1password/siue/"):
+        if parsed.path.rstrip("/") == "/v1/secret/metadata/1password/siue" or "list=true" in (parsed.query or ""):
+            MockVault.listed = True
+            self._deny(403)
+            return
+        if parsed.path.startswith("/v1/secret/metadata/1password/siue/"):
             slug = parsed.path.rsplit("/", 1)[-1]
             item = self.items.get(slug)
             if not item:
@@ -90,9 +92,11 @@ class VaultSecretsTest(unittest.TestCase):
     def setUp(self):
         MockVault.saw_cf = False
         MockVault.saw_token = False
+        MockVault.listed = False
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), MockVault)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
+        self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
         self.env = {
@@ -103,74 +107,86 @@ class VaultSecretsTest(unittest.TestCase):
             "GITHUB_ACTIONS": "true",
         }
 
-    def test_parse_mapping_reads_titles_and_optional(self):
+    def test_parse_mapping_reads_exact_paths_and_optional(self):
         entries = vault_secrets.parse_mapping(
-            "SIUE_USER title=SIUE#username\nSTUDIO_CONFIG title=SIUE music studio config#studio-config optional\n"
+            "SIUE_USER secret/data/1password/siue/siue#username\n"
+            "STUDIO_CONFIG secret/data/1password/siue/siue-music-studio-config#studio-config optional\n"
         )
-        self.assertEqual([(e.name, e.title, e.field, e.optional) for e in entries], [
-            ("SIUE_USER", "SIUE", "username", False),
-            ("STUDIO_CONFIG", "SIUE music studio config", "studio-config", True),
+        self.assertEqual([(e.name, e.slug, e.field, e.optional) for e in entries], [
+            ("SIUE_USER", "siue", "username", False),
+            ("STUDIO_CONFIG", "siue-music-studio-config", "studio-config", True),
         ])
 
-    def test_load_matches_titles_and_reads_spaced_field_labels(self):
+    def test_load_reads_exact_paths_without_listing(self):
         entries = vault_secrets.parse_mapping(
-            "CRETE_BANK_VERIFIER_TOKEN title=Crete Config#bank-verifier\n"
-            "DREAMHOST_KEY title=Dreamhost Deploys#private key\n"
+            "CRETE_BANK_VERIFIER_TOKEN secret/data/1password/siue/crete-config#bank-verifier\n"
+            "DREAMHOST_KEY secret/data/1password/siue/dreamhost-deploys#private key\n"
         )
         values = vault_secrets.load(entries, self.env, lambda _v: None, self.base)
         self.assertEqual(values["CRETE_BANK_VERIFIER_TOKEN"], BANK)
         self.assertEqual(values["DREAMHOST_KEY"], SSH)
         self.assertTrue(MockVault.saw_cf and MockVault.saw_token)
+        self.assertFalse(MockVault.listed, "the AppRole cannot list; the loader must not try")
 
     def test_github_env_export_masks_and_keeps_newlines(self):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / "env"
             env_file.write_text("")
             env = {**self.env, "GITHUB_ENV": str(env_file),
-                   "VAULT_SECRETS": "DREAMHOST_KEY title=Dreamhost Deploys#private key\n"}
-            out = tempfile.SpooledTemporaryFile(mode="w+")
-            err = tempfile.SpooledTemporaryFile(mode="w+")
-            code = vault_secrets.run(env, out, err, [], self.base)
-            self.assertEqual(code, 0, err.getvalue() if hasattr(err, "getvalue") else "")
-            written = env_file.read_text()
-            self.assertIn("DREAMHOST_KEY<<", written)
-            self.assertIn("BEGIN OPENSSH PRIVATE KEY", written)
-            out.seek(0)
-            logged = out.read()
-            self.assertIn("::add-mask::", logged)
-            self.assertNotIn(BANK, logged)
+                   "VAULT_SECRETS": "DREAMHOST_KEY secret/data/1password/siue/dreamhost-deploys#private key\n"}
+            with tempfile.SpooledTemporaryFile(mode="w+") as out, tempfile.SpooledTemporaryFile(mode="w+") as err:
+                code = vault_secrets.run(env, out, err, [], self.base)
+                self.assertEqual(code, 0)
+                written = env_file.read_text()
+                self.assertIn("DREAMHOST_KEY<<", written)
+                self.assertIn("BEGIN OPENSSH PRIVATE KEY", written)
+                out.seek(0)
+                logged = out.read()
+                self.assertIn("::add-mask::", logged)
+                self.assertNotIn(BANK, logged)
+                self.assertFalse(MockVault.listed)
 
     def test_print_mode_writes_only_the_field(self):
-        out = tempfile.SpooledTemporaryFile(mode="w+")
-        err = tempfile.SpooledTemporaryFile(mode="w+")
-        code = vault_secrets.run(self.env, out, err, ["--title", "Crete Config", "--field", "bank-verifier"], self.base)
-        self.assertEqual(code, 0)
-        out.seek(0)
-        self.assertEqual(out.read(), BANK + "\n")
+        with tempfile.SpooledTemporaryFile(mode="w+") as out, tempfile.SpooledTemporaryFile(mode="w+") as err:
+            code = vault_secrets.run(self.env, out, err, ["--path", "crete-config", "--field", "bank-verifier"], self.base)
+            self.assertEqual(code, 0)
+            out.seek(0)
+            self.assertEqual(out.read(), BANK + "\n")
+            self.assertFalse(MockVault.listed)
 
     def test_errors_never_quote_secret_values(self):
         env = {**self.env, "VAULT_ROLE_ID": "wrong"}
-        out = tempfile.SpooledTemporaryFile(mode="w+")
-        err = tempfile.SpooledTemporaryFile(mode="w+")
-        code = vault_secrets.run(env, out, err, ["--title", "Crete Config", "--field", "bank-verifier"], self.base)
-        self.assertEqual(code, 1)
-        err.seek(0)
-        text = err.read()
-        self.assertNotIn(BANK, text)
-        self.assertNotIn(SECRET, text)
-        self.assertIn("Vault login failed", text)
+        with tempfile.SpooledTemporaryFile(mode="w+") as out, tempfile.SpooledTemporaryFile(mode="w+") as err:
+            code = vault_secrets.run(env, out, err, ["--path", "crete-config", "--field", "bank-verifier"], self.base)
+            self.assertEqual(code, 1)
+            err.seek(0)
+            text = err.read()
+            self.assertNotIn(BANK, text)
+            self.assertNotIn(SECRET, text)
+            self.assertIn("Vault login failed", text)
 
     def test_missing_required_field_fails(self):
-        entries = vault_secrets.parse_mapping("SIUE_USER title=SIUE#no-such-field\n")
+        entries = vault_secrets.parse_mapping("SIUE_USER secret/data/1password/siue/siue#no-such-field\n")
         with self.assertRaises(vault_secrets.LoadError) as e:
             vault_secrets.load(entries, self.env, lambda _v: None, self.base)
         self.assertIn("SIUE_USER", str(e.exception))
         self.assertNotIn("login-password-for-test", str(e.exception))
 
     def test_optional_missing_item_is_empty(self):
-        entries = vault_secrets.parse_mapping("STUDIO_CONFIG title=No Such Item#studio-config optional\n")
+        entries = vault_secrets.parse_mapping(
+            "STUDIO_CONFIG secret/data/1password/siue/siue-music-studio-config#studio-config optional\n"
+        )
+        entries = vault_secrets.parse_mapping(
+            "NOTES secret/data/1password/siue/siue-music-notes-key#password optional\n"
+        )
         values = vault_secrets.load(entries, self.env, lambda _v: None, self.base)
-        self.assertEqual(values["STUDIO_CONFIG"], "")
+        self.assertEqual(values["NOTES"], "")
+        self.assertFalse(MockVault.listed)
+
+    def test_unknown_path_is_refused(self):
+        with self.assertRaises(vault_secrets.LoadError) as e:
+            vault_secrets.parse_mapping("X secret/data/1password/siue/not-a-siue-item#password\n")
+        self.assertIn("cannot read", str(e.exception))
 
 
 if __name__ == "__main__":

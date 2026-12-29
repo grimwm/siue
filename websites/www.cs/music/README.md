@@ -14,8 +14,8 @@ keys. Nobody else's studio is ever visible to them.
 - **Two sign-ins.** The studio has its own sign-in (`music/login.php`, the studio realm); the admin hub
   keeps its own (`admin/login.php`, named admins only). A studio session never reaches `admin/`, and an
   admin session never opens a studio page. The owner signs in to each separately.
-- **Named people** come from the optional `studio-config` field of the Secure Note `SIUE music studio config`
-  in the SIUE 1Password vault, which the deploy writes to `admin/config/studio.json` (never from git; see
+- **Named people** come from the optional `studio-config` field at HashiCorp Vault
+  `secret/data/1password/siue/siue-music-studio-config`, which the deploy writes to `admin/config/studio.json` (never from git; see
   `admin/README.md`). Without it the owner is the only admin, with the allowance. A named person may be an admin
   (the hub) and may have the allowance (the larger limits and full drafts). The owner, `wgrim@siue.edu`,
   is always both. Everyone else is a student, with the studio limits below.
@@ -421,10 +421,12 @@ this README, never on the page: every studio, the owner's included, sees the sam
 panel and messages, which point at what the page offers (uv, AI keys and pairing on Your studio,
 Forgot your passphrase?, or a reload).
 
-`music/tools/siue-music` reads the notes keys and API keys from HashiCorp Vault
-(`secret/1password/siue/`, matched by custom_metadata title) and keeps a working copy in
-`~/.config/siue/music.json` (folder 0700, file 0600). Set `VAULT_TOKEN`, or the AppRole
-and Cloudflare Access variables. Creating, retitling or archiving items needs a Vault
+`music/tools/siue-music` reads the notes key and API keys from HashiCorp Vault at
+`secret/data/1password/siue/siue-music-notes-key`, `siue-music-api-key-publish` and
+`siue-music-api-key-pickup`, and keeps a working copy in `~/.config/siue/music.json`
+(folder 0700, file 0600). Vault holds no previous notes key; a key this computer still
+caches after a rotate stays in that cache. Set `VAULT_TOKEN`, or the AppRole and
+Cloudflare Access variables. Creating, retitling or archiving items needs a Vault
 token with write access; those commands stop with a TODO until that exists. Values are never printed.
 
 - `make music-setup` is the one command that gets everything started; run it again any time, it skips what is done. It checks `op` is installed and signed in; for each API key not yet saved (and any saved under the wrong name, or revoked) it opens the hub's API key page with the label and boxes filled in, asks you to press Create and paste the key (not echoed), and saves it to 1Password; makes the notes key if 1Password has none (adopts the current one it holds); uploads the locked keyring with its fingerprints unless the server already holds exactly this computer's current and previous keys, then reads the fingerprints back to check the server's current key is yours. It refuses to make a key while the server holds a keyring this computer cannot open (to start over on purpose, press Remove the notes key under Music notes key on the admin hub, then run it again). It touches no git, builds nothing and asks no question; it ends by naming the workroom address to open. It makes the tool's virtualenv when missing or broken.

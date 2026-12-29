@@ -13,10 +13,10 @@ name: deploy
 # github-actions-siue-ro. The only GitHub secrets the load step receives:
 #   VAULT_ROLE_ID, VAULT_SECRET_ID
 #   CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET
-# Items are the flat copies under secret/1password/siue/<slug>. The loader
-# matches each item by the 1Password title in custom_metadata.title:
-#   "SIUE" fields username, password
-#   "SIUE music studio config" field studio-config (optional)
+# Items are the flat copies under secret/data/1password/siue/<slug>. The
+# AppRole cannot list that folder, so the loader reads these exact paths:
+#   secret/data/1password/siue/siue fields username, password
+#   secret/data/1password/siue/siue-music-studio-config field studio-config (optional)
 #     JSON (see websites/www.cs/admin/README.md). deploy.sh validates it and
 #     writes it to admin/config/studio.json on the host; without the item the
 #     site runs on the defaults.
@@ -29,10 +29,11 @@ name: deploy
 # ~/happystl.com/crete-bank/ (https://www.happystl.com/crete-bank/endless-bank.php),
 # its levels kept in ~/crete-bank-data/, outside the web root, which no deploy
 # uploads to or deletes. It sends only the bank's files and deletes nothing.
-# Same gate, same environment, same Vault AppRole, two items:
-#   "Dreamhost Deploys" field private key (an ssh key whose public half is
-#     in the account's authorized_keys with `restrict`)
-#   "Crete Config" field bank-verifier: the trusted runner's token
+# Same gate, same environment, same Vault AppRole, two exact paths:
+#   secret/data/1password/siue/dreamhost-deploys field private key (an ssh
+#     key whose public half is in the account's authorized_keys with `restrict`)
+#   secret/data/1password/siue/crete-config field bank-verifier: the trusted
+#     runner's token
 #     (crete-verify.yml reads the same item); deploy-bank.sh stages only its
 #     sha256, as bank/verifier.json
 #
@@ -132,8 +133,8 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           VAULT_SECRETS: |
-            SIUE_USER title=SIUE#username
-            SIUE_PASSWORD title=SIUE#password
+            SIUE_USER secret/data/1password/siue/siue#username
+            SIUE_PASSWORD secret/data/1password/siue/siue#password
         run: python3 -I .github/scripts/vault_secrets.py
 
       - name: Load the studio config (optional)
@@ -145,7 +146,7 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           VAULT_SECRETS: |
-            STUDIO_CONFIG title=SIUE music studio config#studio-config optional
+            STUDIO_CONFIG secret/data/1password/siue/siue-music-studio-config#studio-config optional
         run: python3 -I .github/scripts/vault_secrets.py
 
       - name: Deploy
@@ -235,8 +236,8 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           VAULT_SECRETS: |
-            DREAMHOST_KEY title=Dreamhost Deploys#private key
-            CRETE_BANK_VERIFIER_TOKEN title=Crete Config#bank-verifier
+            DREAMHOST_KEY secret/data/1password/siue/dreamhost-deploys#private key
+            CRETE_BANK_VERIFIER_TOKEN secret/data/1password/siue/crete-config#bank-verifier
         run: python3 -I .github/scripts/vault_secrets.py
 
       - name: Deploy the bank
@@ -340,7 +341,7 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           VAULT_SECRETS: |
-            DREAMHOST_KEY title=Dreamhost Deploys#private key
+            DREAMHOST_KEY secret/data/1password/siue/dreamhost-deploys#private key
         run: python3 -I .github/scripts/vault_secrets.py
 
       - name: Deploy the games

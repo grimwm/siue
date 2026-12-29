@@ -3,22 +3,24 @@
 
 GitHub Actions (production environment):
     VAULT_SECRETS   one mapping per line:
-        NAME title=<1Password item title>#<field>
-        NAME title=<1Password item title>#<field> optional
+        NAME secret/data/1password/siue/<slug>#<field>
+        NAME secret/data/1password/siue/<slug>#<field> optional
     The four credentials VAULT_ROLE_ID, VAULT_SECRET_ID,
     CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must be set.
     Values are masked and written to $GITHUB_ENV.
 
 Print one field (Makefile, a person at a terminal):
-    python3 vault_secrets.py --title "Crete Config" --field bank-verifier
+    python3 vault_secrets.py --path crete-config --field bank-verifier
     The value goes to stdout. Nothing else is printed on success.
 
-Auth is a Vault AppRole login through Cloudflare Access, or VAULT_TOKEN
-when that is already set. VAULT_ADDR defaults to
+The AppRole github-actions-siue-ro can read the seven SIUE paths and
+their metadata. It cannot list secret/metadata/1password/siue/, so this
+loader never lists. Auth is a Vault AppRole login through Cloudflare
+Access, or VAULT_TOKEN when that is already set. VAULT_ADDR defaults to
 https://vault-api.happystl.com. Every request sends the Cloudflare
 Access headers. Secret values, the Vault token, and the AppRole
-credentials are never printed. Errors name a title, a field, a path
-or an HTTP status, never a value or a response body.
+credentials are never printed. Errors name a path, a field or an HTTP
+status, never a value or a response body.
 """
 
 from __future__ import annotations
@@ -46,8 +48,19 @@ GITHUB_SECRETS: tuple[str, ...] = (
     "VAULT_SECRET_ID",
 )
 
+# Exact KV v2 slugs the read-only AppRole may read. No list permission.
+SIUE_PATHS: dict[str, str] = {
+    "siue": "SIUE",
+    "siue-music-studio-config": "SIUE music studio config",
+    "dreamhost-deploys": "Dreamhost Deploys",
+    "crete-config": "Crete Config",
+    "siue-music-api-key-publish": "SIUE music API key: publish",
+    "siue-music-api-key-pickup": "SIUE music API key: pickup",
+    "siue-music-notes-key": "SIUE music notes key",
+}
+
 _NAME_RE = re.compile(r"[A-Z_][A-Z0-9_]*")
-_TITLE_RE = re.compile(r"title=(.+)#([^#]+)$")
+_PATH_RE = re.compile(r"(secret/data/1password/siue/([A-Za-z0-9][A-Za-z0-9._-]*))#(.+)$")
 _SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
@@ -57,7 +70,8 @@ class LoadError(Exception):
 
 class Entry(NamedTuple):
     name: str
-    title: str
+    path: str
+    slug: str
     field: str
     optional: bool
 
@@ -67,12 +81,6 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
         return None
-
-
-def slugify(title: str) -> str:
-    """Fallback slug when LIST is not allowed: lowercase, non-alnum to hyphen."""
-    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-    return slug
 
 
 def field_candidates(label: str) -> list[str]:
@@ -96,16 +104,22 @@ def parse_mapping(text: str) -> list[Entry]:
             line = line[: -len(" optional")].rstrip()
         parts = line.split(None, 1)
         if len(parts) != 2 or _NAME_RE.fullmatch(parts[0]) is None:
-            raise LoadError(f"VAULT_SECRETS has a line that is not 'NAME title=<title>#<field> [optional]': {raw.strip()}")
-        matched = _TITLE_RE.fullmatch(parts[1])
+            raise LoadError(
+                f"VAULT_SECRETS has a line that is not 'NAME secret/data/1password/siue/<slug>#<field> [optional]': {raw.strip()}"
+            )
+        matched = _PATH_RE.fullmatch(parts[1])
         if matched is None:
-            raise LoadError(f"VAULT_SECRETS has a line that is not 'NAME title=<title>#<field> [optional]': {raw.strip()}")
-        title, field = matched.group(1).strip(), matched.group(2).strip()
-        if not title or not field:
-            raise LoadError(f"VAULT_SECRETS has an empty title or field: {raw.strip()}")
+            raise LoadError(
+                f"VAULT_SECRETS has a line that is not 'NAME secret/data/1password/siue/<slug>#<field> [optional]': {raw.strip()}"
+            )
+        path, slug, field = matched.group(1), matched.group(2), matched.group(3).strip()
+        if slug not in SIUE_PATHS:
+            raise LoadError(f"VAULT_SECRETS names a path the SIUE AppRole cannot read: {slug}")
+        if not field:
+            raise LoadError(f"VAULT_SECRETS has an empty field: {raw.strip()}")
         if any(entry.name == parts[0] for entry in entries):
             raise LoadError(f"VAULT_SECRETS names {parts[0]} twice")
-        entries.append(Entry(parts[0], title, field, optional))
+        entries.append(Entry(parts[0], path, slug, field, optional))
     if not entries:
         raise LoadError("VAULT_SECRETS names no variables")
     return entries
@@ -180,7 +194,6 @@ class Vault:
             self.token = token
         else:
             self.token = self._approle(login)
-        self._titles: dict[str, str] | None = None
         self._data: dict[str, dict[str, str]] = {}
 
     def _headers(self) -> dict[str, str]:
@@ -208,66 +221,23 @@ class Vault:
     def _get(self, path: str, what: str) -> tuple[int, Any]:
         return _request(f"{self.base_url}/v1/{path}", self._headers(), what)
 
-    def titles(self) -> dict[str, str]:
-        """slug -> 1Password title from custom_metadata.title."""
-        if self._titles is not None:
-            return self._titles
-        found: dict[str, str] = {}
-        status, answer = self._get(f"{MOUNT}/metadata/{VAULT_PREFIX}?list=true", "Could not list SIUE secrets")
-        keys: list[str] = []
-        if status == 200:
-            raw = _dig(answer, "data", "keys")
-            if isinstance(raw, list):
-                keys = [k.rstrip("/") for k in raw if isinstance(k, str) and _SLUG_RE.fullmatch(k.rstrip("/"))]
-        for slug in keys:
-            title = self._title_of(slug)
-            if title:
-                found[slug] = title
-        self._titles = found
-        return found
-
-    def _title_of(self, slug: str) -> str:
-        status, answer = self._get(f"{MOUNT}/metadata/{VAULT_PREFIX}/{slug}", f"Could not read metadata for {slug}")
+    def data(self, slug: str) -> dict[str, str]:
+        if slug not in SIUE_PATHS:
+            raise LoadError(f"No SIUE Vault path {slug}")
+        if slug in self._data:
+            return self._data[slug]
+        status, answer = self._get(f"{MOUNT}/data/{VAULT_PREFIX}/{slug}", f"Could not read {slug}")
         if status != 200:
-            return ""
-        title = _dig(answer, "data", "custom_metadata", "title")
-        return title if isinstance(title, str) else ""
-
-    def slug_for(self, title: str) -> str:
-        for slug, held in self.titles().items():
-            if held == title:
-                return slug
-        candidate = slugify(title)
-        if candidate and _SLUG_RE.fullmatch(candidate):
-            held = self._title_of(candidate)
-            if held == title:
-                if self._titles is not None:
-                    self._titles[candidate] = title
-                return candidate
-            if held == "":
-                data_status, _ = self._get(f"{MOUNT}/data/{VAULT_PREFIX}/{candidate}", f"Could not read {title}")
-                if data_status == 200:
-                    if self._titles is not None:
-                        self._titles[candidate] = title
-                    return candidate
-        raise LoadError(f"No Vault item titled {title!r} under {MOUNT}/{VAULT_PREFIX}/")
-
-    def data(self, title: str) -> dict[str, str]:
-        if title in self._data:
-            return self._data[title]
-        slug = self.slug_for(title)
-        status, answer = self._get(f"{MOUNT}/data/{VAULT_PREFIX}/{slug}", f"Could not read {title}")
-        if status != 200:
-            raise LoadError(f"Could not read {title}: HTTP {status}")
+            raise LoadError(f"Could not read {slug}: HTTP {status}")
         raw = _dig(answer, "data", "data")
         if not isinstance(raw, dict):
-            raise LoadError(f"Could not read {title}: the answer holds no values")
+            raise LoadError(f"Could not read {slug}: the answer holds no values")
         item = {str(k): v for k, v in raw.items() if isinstance(v, str)}
-        self._data[title] = item
+        self._data[slug] = item
         return item
 
-    def field(self, title: str, label: str) -> str:
-        item = self.data(title)
+    def field(self, slug: str, label: str) -> str:
+        item = self.data(slug)
         for name in field_candidates(label):
             value = _text(item.get(name))
             if value:
@@ -281,7 +251,7 @@ def load(entries: list[Entry], login: Mapping[str, str], mask: Callable[[str], N
     values: dict[str, str] = {}
     for entry in entries:
         try:
-            values[entry.name] = vault.field(entry.title, entry.field)
+            values[entry.name] = vault.field(entry.slug, entry.field)
         except LoadError:
             if entry.optional:
                 values[entry.name] = ""
@@ -289,7 +259,7 @@ def load(entries: list[Entry], login: Mapping[str, str], mask: Callable[[str], N
             raise
         mask(values[entry.name])
         if not entry.optional and values[entry.name] == "":
-            raise LoadError(f"Missing required value {entry.name} ({entry.title} / {entry.field})")
+            raise LoadError(f"Missing required value {entry.name} ({entry.slug} / {entry.field})")
     return values
 
 
@@ -307,13 +277,18 @@ def run(env: Mapping[str, str], stdout: TextIO, stderr: TextIO, argv: list[str],
             stdout.flush()
 
     try:
-        if argv[:1] == ["--title"] or (len(argv) >= 4 and argv[0] == "--title"):
-            if len(argv) != 4 or argv[0] != "--title" or argv[2] != "--field":
-                raise LoadError("usage: vault_secrets.py --title TITLE --field FIELD")
+        if argv[:1] == ["--path"] or (len(argv) >= 4 and argv[0] == "--path"):
+            if len(argv) != 4 or argv[0] != "--path" or argv[2] != "--field":
+                raise LoadError("usage: vault_secrets.py --path SLUG --field FIELD")
+            slug = argv[1]
+            if slug.startswith("secret/data/1password/siue/"):
+                slug = slug.rsplit("/", 1)[-1]
+            if not _SLUG_RE.fullmatch(slug):
+                raise LoadError("usage: vault_secrets.py --path SLUG --field FIELD")
             vault = Vault(login_from(env), addr)
-            value = vault.field(argv[1], argv[3])
+            value = vault.field(slug, argv[3])
             if value == "":
-                raise LoadError(f"Vault holds no {argv[3]} for {argv[1]}")
+                raise LoadError(f"Vault holds no {argv[3]} for {slug}")
             stdout.write(value)
             if not value.endswith("\n"):
                 stdout.write("\n")

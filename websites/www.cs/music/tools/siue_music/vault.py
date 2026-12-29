@@ -6,6 +6,7 @@ import os
 import urllib.error
 import urllib.request
 from typing import Any, Mapping
+
 VAULT_URL = "https://vault-api.happystl.com"
 MOUNT = "secret"
 PREFIX = "1password/siue"
@@ -20,6 +21,12 @@ WRITE_TODO = (
 
 KEY_TITLE = "SIUE music notes key"
 API_TITLE_PREFIX = "SIUE music API key:"
+# Exact paths the read-only AppRole may read. There is no previous notes key in Vault.
+MUSIC_ITEMS = (
+    ("siue-music-notes-key", KEY_TITLE, "siue-music-key"),
+    ("siue-music-api-key-publish", "SIUE music API key: publish", "siue-music-api"),
+    ("siue-music-api-key-pickup", "SIUE music API key: pickup", "siue-music-api"),
+)
 
 
 class VaultError(Exception):
@@ -102,31 +109,25 @@ class Vault:
     def _load(self) -> list[dict]:
         if self._items is not None:
             return self._items
-        status, answer = self._get(f"{MOUNT}/metadata/{PREFIX}?list=true")
-        keys: list[str] = []
-        if status == 200 and isinstance(answer, dict):
-            raw = ((answer.get("data") or {}).get("keys")) or []
-            keys = [k.rstrip("/") for k in raw if isinstance(k, str)]
         items: list[dict] = []
-        for slug in keys:
-            meta_status, meta = self._get(f"{MOUNT}/metadata/{PREFIX}/{slug}")
-            title = ""
-            if meta_status == 200 and isinstance(meta, dict):
-                title = str((((meta.get("data") or {}).get("custom_metadata") or {}).get("title")) or "")
+        for slug, default_title, tag in MUSIC_ITEMS:
             data_status, data = self._get(f"{MOUNT}/data/{PREFIX}/{slug}")
+            if data_status == 404:
+                continue
+            if data_status != 200:
+                raise VaultError(f"Could not read {slug} from HashiCorp Vault (HTTP {data_status})")
             fields: dict[str, str] = {}
-            if data_status == 200 and isinstance(data, dict):
+            if isinstance(data, dict):
                 raw_fields = ((data.get("data") or {}).get("data")) or {}
                 if isinstance(raw_fields, dict):
                     fields = {str(k): v for k, v in raw_fields.items() if isinstance(v, str)}
-            if not title:
-                title = slug
-            tags: list[str] = []
-            if title == KEY_TITLE or title.startswith(KEY_TITLE + " "):
-                tags.append("siue-music-key")
-            if title.startswith(API_TITLE_PREFIX):
-                tags.append("siue-music-api")
-            items.append({"id": slug, "title": title, "tags": tags, "fields": fields})
+            title = default_title
+            meta_status, meta = self._get(f"{MOUNT}/metadata/{PREFIX}/{slug}")
+            if meta_status == 200 and isinstance(meta, dict):
+                held = ((meta.get("data") or {}).get("custom_metadata") or {}).get("title")
+                if isinstance(held, str) and held:
+                    title = held
+            items.append({"id": slug, "title": title, "tags": [tag], "fields": fields})
         self._items = items
         return items
 
